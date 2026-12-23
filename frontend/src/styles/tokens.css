@@ -24,6 +24,7 @@
   /* Semantic Color Mappings (Light & Dark Themes Share Identical Names) */
   --color-background: var(--bg);
   --color-foreground: var(--text);
+  --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
   --color-surface-secondary: var(--surface-secondary);
 

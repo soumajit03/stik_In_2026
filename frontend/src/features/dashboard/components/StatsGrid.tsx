@@ -18,7 +18,7 @@ export function StatsGrid({ stats }: StatsGridProps) {
     {
       title: 'Total Tasks',
       value: stats.total,
-      description: 'Across sample workspace',
+      description: 'Sample workspace',
       icon: CheckSquare,
       tone: 'default',
     },
@@ -32,14 +32,14 @@ export function StatsGrid({ stats }: StatsGridProps) {
     {
       title: 'Pending Tasks',
       value: stats.pending,
-      description: 'Waiting to be completed',
+      description: 'Waiting to finish',
       icon: Clock3,
       tone: 'warning',
     },
     {
       title: 'Overdue Tasks',
       value: stats.overdue,
-      description: 'Need prompt attention',
+      description: 'Need attention',
       icon: AlertCircle,
       tone: 'destructive',
     },
@@ -48,7 +48,7 @@ export function StatsGrid({ stats }: StatsGridProps) {
   return (
     <section
       aria-label="Overview statistics"
-      className="mb-[var(--space-section-gap)] grid grid-cols-1 gap-[var(--space-grid-gap)] min-[420px]:grid-cols-2 xl:grid-cols-4"
+      className="mb-[var(--space-section-gap)] grid shrink-0 grid-cols-1 gap-[var(--space-grid-gap)] min-[420px]:grid-cols-2 lg:mb-0 lg:grid-cols-4 lg:gap-3 xl:gap-3.5"
     >
       {items.map((item) => (
         <StatCard

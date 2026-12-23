@@ -15,7 +15,7 @@ export function AppHeader() {
   const currentSection = getRouteTitle(pathname)
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:h-20 sm:px-6 lg:px-10">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6 lg:h-[52px] lg:px-6 xl:h-14 xl:px-7">
       <div className="flex min-w-0 items-center gap-3">
         <Button
           type="button"
@@ -29,13 +29,13 @@ export function AppHeader() {
           <Menu className="size-5" aria-hidden="true" />
         </Button>
 
-        <div className="min-w-0">
-          <p className="type-secondary hidden sm:block">Workspace</p>
+        <div className="flex min-w-0 items-baseline gap-2.5">
           <h1 className="type-section-title truncate text-foreground">{currentSection}</h1>
+          <p className="type-meta hidden sm:block">Workspace</p>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-2">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -43,9 +43,9 @@ export function AppHeader() {
               variant="outline"
               size="icon"
               aria-label="Search (coming soon)"
-              className="hidden sm:inline-flex"
+              className="hidden sm:inline-flex lg:size-9"
             >
-              <Search className="size-[18px]" aria-hidden="true" />
+              <Search className="size-4" aria-hidden="true" />
             </Button>
           </TooltipTrigger>
           <TooltipContent>Search (coming soon)</TooltipContent>
@@ -58,14 +58,15 @@ export function AppHeader() {
               variant="outline"
               size="icon"
               aria-label="Notifications (coming soon)"
+              className="lg:size-9"
             >
-              <Bell className="size-[18px]" aria-hidden="true" />
+              <Bell className="size-4" aria-hidden="true" />
             </Button>
           </TooltipTrigger>
           <TooltipContent>Notifications (coming soon)</TooltipContent>
         </Tooltip>
 
-        <ThemeToggle />
+        <ThemeToggle className="lg:size-9" />
       </div>
     </header>
   )

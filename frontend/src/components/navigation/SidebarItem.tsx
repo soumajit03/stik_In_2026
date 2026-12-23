@@ -19,7 +19,7 @@ export function SidebarItem({ item, onNavigate }: SidebarItemProps) {
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex h-11 items-center gap-3 rounded-lg px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+        'flex h-10 items-center gap-3 rounded-lg px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar lg:h-9',
         active
           ? 'bg-primary-subtle text-success dark:text-primary'
           : 'text-muted-foreground hover:bg-muted hover:text-foreground',

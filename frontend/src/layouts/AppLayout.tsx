@@ -6,7 +6,7 @@ import { Sidebar } from '@/components/navigation/Sidebar'
 
 export function AppLayout() {
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
+    <div className="flex min-h-screen w-full bg-background text-foreground lg:h-screen lg:h-dvh lg:overflow-hidden">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
@@ -17,9 +17,12 @@ export function AppLayout() {
       <Sidebar />
       <MobileNavigation />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
         <AppHeader />
-        <main id="main-content" className="flex-1 min-w-0">
+        <main
+          id="main-content"
+          className="min-w-0 flex-1 lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto"
+        >
           <Outlet />
         </main>
       </div>

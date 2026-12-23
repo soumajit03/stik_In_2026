@@ -30,20 +30,24 @@ export function StatCard({
   const formattedValue = value.toString().padStart(2, '0')
 
   return (
-    <Card className="p-[var(--space-card)] transition-colors hover:border-muted-foreground/30">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <span className="type-secondary truncate font-medium">{title}</span>
+    <Card className="p-[var(--space-card)] transition-colors hover:border-muted-foreground/30 lg:px-3.5 lg:py-2.5 xl:px-4 xl:py-3">
+      <div className="mb-3 flex items-center justify-between gap-2 lg:mb-1">
+        <span className="type-secondary truncate font-medium lg:text-xs">{title}</span>
         <div
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-lg',
+            'flex size-9 shrink-0 items-center justify-center rounded-lg lg:size-6',
             toneIconStyles[tone],
           )}
         >
-          <Icon className="size-[18px]" aria-hidden="true" />
+          <Icon className="size-[18px] lg:size-3.5" aria-hidden="true" />
         </div>
       </div>
-      <p className="text-3xl font-bold tracking-tight text-foreground">{formattedValue}</p>
-      <p className="type-meta mt-1.5">{description}</p>
+      <div className="flex flex-col lg:flex-row lg:items-baseline lg:gap-2">
+        <p className="text-3xl font-bold leading-none tracking-tight text-foreground lg:text-xl xl:text-2xl">
+          {formattedValue}
+        </p>
+        <p className="type-meta mt-1.5 truncate lg:mt-0 lg:text-[11px] xl:text-xs">{description}</p>
+      </div>
     </Card>
   )
 }

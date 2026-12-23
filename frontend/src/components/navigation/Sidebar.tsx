@@ -4,7 +4,7 @@ export function Sidebar() {
   return (
     <aside
       aria-label="Primary sidebar"
-      className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-surface p-6 lg:flex"
+      className="hidden h-full w-56 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar p-4 lg:flex xl:w-60 xl:p-5"
     >
       <SidebarContent />
     </aside>

@@ -4,16 +4,17 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  /* Comfortable off-white light theme (preserved per user preference) */
-  --bg: #eef2ef;
-  --surface: #f7f8f6;
-  --surface-secondary: #e5ebe6;
+  /* Soft warm grey & muted sage light theme (eye-friendly, no harsh white) */
+  --bg: #eef1ed;
+  --sidebar: #e7ebe5;
+  --surface: #f4f6f2;
+  --surface-secondary: #e4eae1;
 
-  --text: #1a1f1c;
-  --muted: #5c6660;
+  --text: #202820;
+  --muted: #535e54;
 
-  --border: #d5ddd7;
-  --input: #d5ddd7;
+  --border: #d5ddd3;
+  --input: #d5ddd3;
   --ring: #22c55e;
 
   --primary: #22c55e;
@@ -30,14 +31,15 @@
 
   /* Restrained Shadows */
   --shadow-none: none;
-  --shadow-xs: 0 1px 2px rgba(9, 9, 9, 0.04);
-  --shadow-overlay: 0 10px 28px -12px rgba(9, 9, 9, 0.16);
+  --shadow-xs: 0 1px 2px rgba(32, 40, 32, 0.04);
+  --shadow-overlay: 0 10px 28px -12px rgba(32, 40, 32, 0.16);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
   --bg: #090909;
+  --sidebar: #141414;
   --surface: #141414;
   --surface-secondary: #1c1c1c;
 

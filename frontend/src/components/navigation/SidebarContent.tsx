@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom'
-import { StickyNote } from 'lucide-react'
 
 import { SidebarItem } from '@/components/navigation/SidebarItem'
 import { UserProfileCard } from '@/components/navigation/UserProfileCard'
 import { Separator } from '@/components/ui/separator'
-import { primaryNavItems, settingsNavItem } from '@/config/navigation'
+import { primaryNavItems } from '@/config/navigation'
 
 interface SidebarContentProps {
   onNavigate?: () => void
@@ -16,29 +15,30 @@ export function SidebarContent({ onNavigate }: SidebarContentProps) {
       <Link
         to="/dashboard"
         onClick={onNavigate}
-        className="mb-10 flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        className="mb-5 flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar lg:mb-4"
       >
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary">
-          <StickyNote className="size-[22px] text-primary-foreground" aria-hidden="true" />
-        </div>
-        <span className="text-2xl font-bold tracking-tight text-foreground">
+        <img
+          src="/favicon.svg"
+          alt=""
+          width={36}
+          height={36}
+          className="size-9 shrink-0 rounded-lg object-contain"
+        />
+        <span className="text-xl font-bold tracking-tight text-foreground">
           StikIn<span className="text-primary">.</span>
         </span>
       </Link>
 
-      <p className="type-label mb-3 px-1">Workspace</p>
+      <p className="type-label mb-2 px-1">Workspace</p>
 
-      <nav aria-label="Workspace navigation" className="flex flex-1 flex-col gap-1.5">
+      <nav aria-label="Workspace navigation" className="flex flex-1 flex-col gap-0.5 lg:gap-1">
         {primaryNavItems.map((item) => (
           <SidebarItem key={item.id} item={item} onNavigate={onNavigate} />
         ))}
       </nav>
 
-      <div className="mt-6 flex flex-col gap-4 pt-2">
+      <div className="mt-3 flex flex-col gap-3 pt-2">
         <Separator />
-        <nav aria-label="Settings navigation">
-          <SidebarItem item={settingsNavItem} onNavigate={onNavigate} />
-        </nav>
         <UserProfileCard onNavigate={onNavigate} />
       </div>
     </div>

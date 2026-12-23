@@ -693,3 +693,1298 @@ Await user review & approval for Sprint 1 GitHub checkpoint, then begin **Sprint
 ### Files Changed
 - Modified `frontend/vite.config.ts`
 - Modified `documentation/IMPLEMENTATION_LOG.md`
+
+---
+
+## Development Session — 2026-12-22 (Pre-Sprint 2 UI Refinement: Light Theme & One-Screen Desktop Layout)
+
+### Current Sprint and Day
+Pre-Sprint 2 UI Refinement (Sprint 1 checkpoint intact on GitHub `b47bcee`; **Sprint 2 — Day 6 NOT started**)
+
+### Objective 1 — Softer Light Theme
+- Replaced the brighter off-white light tokens in `frontend/src/styles/theme.css` with a calmer warm grey & muted sage palette, adding a dedicated `--sidebar` semantic token mapped in `frontend/src/styles/tokens.css`:
+  - `--bg`: `#eef1ed`
+  - `--sidebar`: `#e7ebe5`
+  - `--surface`: `#f4f6f2`
+  - `--surface-secondary`: `#e4eae1`
+  - `--text`: `#202820`
+  - `--muted`: `#535e54` *(tuned from suggested `#687168`, which failed AA at `4.13:1`–`4.44:1` on tinted surfaces)*
+  - `--border` / `--input`: `#d5ddd3`
+  - `--primary`: `#22c55e` / `--primary-hover`: `#16a34a` / `--primary-foreground`: `#052e16`
+  - `--success`: `#166534` / `--warning`: `#92400e` / `--destructive`: `#b91c1c`
+- Preserved the dark theme unchanged (added `--sidebar: #141414` for token parity).
+- Preserved `ThemeToggle`, `useAppStore` persistence, `stikin-theme` migration, and pre-paint no-flash script.
+
+### Objective 2 — One-Screen Desktop Layout
+- Converted `frontend/src/layouts/AppLayout.tsx` to a viewport-bounded shell on desktop (`lg:h-screen lg:h-dvh lg:overflow-hidden`) while keeping natural full-page vertical scrolling on mobile and tablet (`< 1024px`).
+- Compacted desktop chrome (`AppHeader` `lg:h-[52px] xl:h-14`, `Sidebar` `w-56 xl:w-60 p-4 xl:p-5 bg-sidebar`, `MobileNavigation` `bg-sidebar`, `SidebarItem` `lg:h-10`, `UserProfileCard` `p-3.5`).
+- Refactored `DashboardPage.tsx` and dashboard components (`WelcomeSection`, `QuickActions`, `StatCard`, `StatsGrid`, `TodaysFocus`, `UpcomingDeadlines`, `ProductivityOverview`, `RecentActivity`) into a responsive 2×2 Bento grid (`lg:grid-cols-12 lg:grid-rows-2`) with height-aware spacing (`[@media(min-height:820px)]`) and graceful internal `overflow-y-auto` card fallbacks. All 7 dashboard sections remain visible and accessible.
+
+### Files Modified
+- `frontend/src/styles/tokens.css`
+- `frontend/src/styles/theme.css`
+- `frontend/src/layouts/AppLayout.tsx`
+- `frontend/src/components/navigation/Sidebar.tsx`
+- `frontend/src/components/navigation/MobileNavigation.tsx`
+- `frontend/src/components/navigation/SidebarContent.tsx`
+- `frontend/src/components/navigation/SidebarItem.tsx`
+- `frontend/src/components/navigation/UserProfileCard.tsx`
+- `frontend/src/components/navigation/AppHeader.tsx`
+- `frontend/src/pages/DashboardPage.tsx`
+- `frontend/src/features/dashboard/components/WelcomeSection.tsx`
+- `frontend/src/features/dashboard/components/QuickActions.tsx`
+- `frontend/src/features/dashboard/components/StatCard.tsx`
+- `frontend/src/features/dashboard/components/StatsGrid.tsx`
+- `frontend/src/features/dashboard/components/TodaysFocus.tsx`
+- `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx`
+- `frontend/src/features/dashboard/components/ProductivityOverview.tsx`
+- `frontend/src/features/dashboard/components/RecentActivity.tsx`
+- `documentation/PROJECT_CONTEXT.md`
+- `documentation/DEVELOPMENT_ROADMAP.md`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Testing & Verification Results
+- **WCAG AA contrast audit (Node):** ALL tuned light-theme pairs PASS (`muted` `5.54:1`–`6.24:1`, `text` `12.38:1`–`13.94:1`, sidebar active `5.41:1`, badges `4.88:1`–`5.49:1`, primary button `6.54:1` / hover `4.52:1`).
+- **Desktop viewports (headless `Chrome/159.0.8154.108`):** Zero vertical/horizontal page scroll (`vOverflow=false`, `hOverflow=false`, `mainVScroll=false`, `sidebarVScroll=false`), all 7 sections present across:
+  - `1920×1080` (`cardScrollCount=0`)
+  - `1600×900` (`cardScrollCount=0`)
+  - `1440×900` (`cardScrollCount=0`)
+  - `1366×768` (`cardScrollCount=0`)
+  - `1024×768` (`cardScrollCount=0`)
+  - `1280×720` (`cardScrollCount=1` — `Today's Focus` internal scroll fallback for bottom of 4th item; `Recent Activity` also shows a thin scrollbar visually)
+- **Mobile & Tablet viewports:** Natural scrolling preserved (`naturalScroll=true`), zero horizontal overflow (`hOverflow=false`) at `768×1024`, `390×844`, and `320×700`.
+- **Theme persistence & drawer:** `persist: light|light`, mobile `Sheet` drawer opened and auto-closed on navigation to `/tasks`.
+- **Console / Exceptions:** `0` errors, `0` warnings, `0` exceptions.
+- **Static checks:** `format:check` PASS, `lint` PASS (0 errors/warnings), `build` PASS (`tsc -b && vite build`, Vite `v8.4.4`, `2343` modules, `1.21s`, CSS `40.54 kB`, JS `470.03 kB`).
+
+### Known Limitations
+- On `1280×720` specifically (shortest tested desktop height), the 4th item in `Today's Focus` scrolls slightly inside the card (keeping readable text sizes rather than shrinking fonts), and `Recent Activity` shows a subtle thin scrollbar from subpixel height rounding.
+- On `1024×768`, `Upcoming Deadlines` and `Recent Activity` truncate longer sample titles with clean ellipsis (`title` attribute preserves full text on hover).
+- No Git commit/push made (awaiting review and separate commit approval).
+
+### Next Task
+Await user review & approval for a separate Pre-Sprint 2 UI Refinement commit, then start **Sprint 2 — Day 6: Dashboard Functionality and Mock Data Services**.
+
+---
+
+## Development Session — 2026-12-22 (Additional UI Refinement: Activity Dropdown)
+
+### Current Sprint and Day
+Pre-Sprint 2 UI Refinement (Sprint 1 checkpoint `b47bcee` intact; **Sprint 2 — Day 6 NOT started**; uncommitted)
+
+### Completed Work
+- Removed the permanent `Recent Activity` card from `DashboardPage.tsx` across all desktop and mobile breakpoints.
+- Extracted shared `activityConfig` into `frontend/src/features/dashboard/data/activityConfig.ts` (avoiding `react-refresh/only-export-components` lint warning while reusing the same icons/colors in both `RecentActivity.tsx` and `ActivityDropdown.tsx`).
+- Created `frontend/src/features/dashboard/components/ActivityDropdown.tsx` reusing shadcn/ui `DropdownMenu` (Radix UI — zero new dependencies), `History` Lucide icon, and existing `MOCK_RECENT_ACTIVITY` / `ActivityItem` types:
+  - Displays the latest 5 sample activity items with icon badge, description, and relative timestamp.
+  - Includes a disabled `View all activity` entry clearly labeled `Coming soon`.
+  - Supports click open/close, outside click close, `Escape` close, `ArrowDown` keyboard navigation, visible focus states, collision padding, and mobile-safe width (`w-[min(calc(100vw-1.5rem),22rem)]`).
+- Placed `ActivityDropdown` in `WelcomeSection.tsx` right next to `QuickActions` (updated `QuickActions.tsx` wrapper to `contents lg:flex ...` so mobile wraps all 4 buttons cleanly without clipping).
+- Rebalanced `DashboardPage.tsx` desktop Bento grid into a cleaner 3-card layout (`Today's Focus` + `Upcoming Deadlines` top row, full-width `Productivity Overview` bottom row) with compact inline summary row on `< 820px` tall screens so **every single desktop viewport including `1280×720` has `0` page scroll AND `0` internal card scrollbars**.
+
+### Files Created or Modified
+- **Created:**
+  - `frontend/src/features/dashboard/data/activityConfig.ts`
+  - `frontend/src/features/dashboard/components/ActivityDropdown.tsx`
+- **Modified:**
+  - `frontend/src/features/dashboard/components/RecentActivity.tsx`
+  - `frontend/src/features/dashboard/components/WelcomeSection.tsx`
+  - `frontend/src/features/dashboard/components/QuickActions.tsx`
+  - `frontend/src/features/dashboard/components/ProductivityOverview.tsx`
+  - `frontend/src/pages/DashboardPage.tsx`
+  - `documentation/IMPLEMENTATION_LOG.md`
+
+### Testing & Verification Results
+- **Prettier (`format:check`):** PASS (exit code `0`)
+- **ESLint (`lint`):** PASS (exit code `0`, 0 errors, 0 warnings)
+- **Production Build (`build`):** PASS (exit code `0`, Vite `v8.4.4`, `2351` modules, built in `1.22s`; CSS `41.52 kB`, JS `503.95 kB` — note Vite informational >500 kB chunk advisory)
+- **Headless Chrome QA (`qa-activity.mjs`):**
+  - Permanent `Recent Activity` card absent on all viewports: **PASS**
+  - Dropdown open (`role="menu"`), 5 sample items + disabled `View all activity` (`Coming soon`), icons, timestamps, `Sample data` label: **PASS**
+  - `ArrowDown` focuses `menuitem`: **PASS**
+  - `Escape` closes dropdown: **PASS**
+  - Outside click closes dropdown: **PASS**
+  - Overflow & layout checks:
+    - `1440×900`, `1366×768`, `1280×720`, `1024×768`: `vOverflow=false`, `hOverflow=false`, **`cardScrollCount=0`**
+    - `768×1024`, `390×844`, `320×700`: `naturalScroll=true`, `hOverflow=false`
+    - Mobile `390×844` open dropdown: `open=true`, `overflow=false`
+    - Small mobile `320×700` open dropdown: `open=true`, `overflow=false`
+  - Console errors: `0` | Exceptions: `0`
+- **Defects caught & fixed during verification:**
+  1. ESLint `react-refresh/only-export-components` warning from exporting `activityConfig` inside `RecentActivity.tsx` → moved to `data/activityConfig.ts`.
+  2. Mobile `QuickActions` `shrink-0` pushed `View Calendar` off-screen on `390px`/`320px` → fixed with `contents lg:flex`.
+  3. On `1280×720`, initial `1.35fr/0.85fr` ratio clipped the bottom of `Productivity Overview` summary numbers → rebalanced to `1.12fr/0.88fr` + inline summary row on `< 820px` tall screens; visually re-verified flawless.
+
+### Screenshots (Scratch Directory)
+- `activity-desktop-1440-light-closed.png`
+- `activity-desktop-1440-light-open.png`
+- `activity-desktop-1440-dark-open.png`
+- `activity-desktop-1280x720-light.png`
+- `activity-mobile-390-light-open.png`
+- `activity-small-320-dark-open.png`
+
+### Next Task
+Await user review and commit approval for the Pre-Sprint 2 UI Refinement changes before starting **Sprint 2 — Day 6**.
+
+---
+
+## Development Session — 2026-12-22 (Pre-Sprint 2 Refinement: Dashboard & Sidebar Split)
+
+### Current Sprint and Day
+Pre-Sprint 2 UI Refinement (Sprint 1 checkpoint `b47bcee` intact on GitHub; **Sprint 2 — Day 6 NOT started**; uncommitted)
+
+### Completed Work
+- Removed `Productivity Overview` from `DashboardPage.tsx` and moved it intact into a new dedicated `frontend/src/pages/AnalyticsPage.tsx` (`/analytics`), reusing `MOCK_WEEKLY_PRODUCTIVITY` and `ProductivityOverview.tsx` without duplication.
+- Removed the `Activity` button/dropdown from `WelcomeSection.tsx` and deleted the now-unused `frontend/src/features/dashboard/components/ActivityDropdown.tsx`.
+- Created dedicated `frontend/src/pages/ActivityPage.tsx` (`/activity`) reusing `RecentActivity.tsx`, `activityConfig.ts`, and `MOCK_RECENT_ACTIVITY` (no duplicate dataset).
+- Updated `frontend/src/config/navigation.ts`, `frontend/src/components/navigation/SidebarContent.tsx`, `frontend/src/components/navigation/SidebarItem.tsx`, and `frontend/src/router.tsx` to expose all 9 items in the exact requested order:
+  1. Dashboard (`/dashboard`, matches `/` & `/dashboard`)
+  2. My Tasks (`/tasks`)
+  3. Activity (`/activity`, `History` icon)
+  4. Sticky Notes (`/notes`)
+  5. Calendar (`/calendar`)
+  6. Analytics (`/analytics`)
+  7. Achievements (`/achievements`)
+  8. Profile (`/profile`)
+  9. Settings (`/settings`)
+- Kept `DashboardPage.tsx` strictly focused on 5 sections: Welcome Section, Quick Actions, Overview Statistics, Today's Focus, and Upcoming Deadlines — fitting cleanly on one desktop screen across all tested desktop sizes with generous spacing (`lg:justify-start` on card lists so items don't stretch apart).
+
+### Files Created, Modified, and Deleted
+- **Created:**
+  - `frontend/src/pages/ActivityPage.tsx`
+  - `frontend/src/pages/AnalyticsPage.tsx`
+- **Modified:**
+  - `frontend/src/config/navigation.ts`
+  - `frontend/src/components/navigation/SidebarContent.tsx`
+  - `frontend/src/components/navigation/SidebarItem.tsx`
+  - `frontend/src/router.tsx`
+  - `frontend/src/pages/DashboardPage.tsx`
+  - `frontend/src/features/dashboard/components/WelcomeSection.tsx`
+  - `frontend/src/features/dashboard/components/TodaysFocus.tsx`
+  - `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx`
+  - `frontend/src/features/dashboard/components/RecentActivity.tsx`
+  - `documentation/PROJECT_CONTEXT.md`
+  - `documentation/DEVELOPMENT_ROADMAP.md`
+  - `documentation/IMPLEMENTATION_LOG.md`
+- **Deleted:**
+  - `frontend/src/features/dashboard/components/ActivityDropdown.tsx`
+
+### Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, 0 errors, 0 warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2346` modules, built in `1.24s`; CSS `41.00 kB`, JS `471.60 kB` — back under 500 kB advisory)
+- **Headless Chrome QA (`qa-sidebar-split.mjs`, `Chrome/159.0.8154.108`):**
+  - Sidebar order exact on desktop & mobile drawer: **PASS**
+  - Dashboard keeps Welcome, Quick Actions, 4 Stats, Today's Focus, Upcoming Deadlines; removes Productivity Overview, Recent Activity, and Activity button: **PASS**
+  - `/activity` active state, 5 items, icons, timestamps: **PASS**
+  - `/analytics` active state, chart, `27`/`3.9`/`Thu` summary: **PASS**
+  - Quick Actions `Create Task` → `/tasks`: **PASS**
+  - Desktop `1440×900`, `1366×768`, `1280×720`, `1024×768`: `vOverflow=false`, `hOverflow=false`, `sidebarScroll=false`, **`cardScrollCount=0`**: **PASS**
+  - Mobile/tablet `768×1024`, `390×844`, `320×700`: `naturalScroll=true`, `hOverflow=false`, drawer auto-closes on navigation to `/activity`: **PASS**
+  - Console errors: `0` | Exceptions: `0`: **PASS**
+
+### Remaining Non-Blocking Notes
+- On `ActivityPage`, `RecentActivity` retains `lg:h-full` which leaves a small empty band below the 5th item inside the card on desktop (purely cosmetic, no clipping or overflow).
+- No Git commit or push made; GitHub Sprint 1 checkpoint (`b47bcee`) remains untouched.
+
+### Next Task
+Await user review and approval before committing or starting **Sprint 2 — Day 6**.
+
+---
+
+## Quick UI Refinement — 2026-12-22 (Collapsible Upcoming Deadlines)
+
+### Completed Work
+- Updated `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx` to be **collapsed by default** (`useState(false)`):
+  - Compact header toggle button (`aria-expanded`, `aria-controls`, descriptive `aria-label`) showing the title, subtitle, attention count dot, and `ChevronDown` / `ChevronUp` icon.
+  - Red notification dot (`bg-destructive dark:bg-red-600 text-white`) displaying the count derived from existing non-completed tasks (`tasks.filter((t) => t.status !== 'completed').length` → `6`). Neutral `0` pill shown when no tasks need attention.
+  - Smooth CSS `grid-rows-[0fr]` ↔ `grid-rows-[1fr]` + opacity animation (`motion-reduce:transition-none`).
+  - Hidden panel marked `aria-hidden={!expanded}` and `invisible` when collapsed so keyboard tabbing never enters hidden rows.
+  - Existing Calendar link (`ArrowUpRight` → `/calendar`) preserved as a sibling interactive element next to the toggle button.
+- No unrelated dashboard sections, Analytics, Activity, sidebar, theme tokens, or dependencies were modified.
+
+### Files Changed
+- Modified `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, 0 errors, 0 warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, `1.65s`; CSS `42.56 kB`, JS `473.62 kB`)
+- **Headless Chrome QA (`qa-deadlines.mjs`):**
+  - Default collapsed: `expanded="false"`, `panelHidden="true"`, `panelHeight=0`, `cardHeight=78.2px`, red `6` dot + chevron-down visible: **PASS**
+  - After click expand: `expanded="true"`, `panelHidden="false"`, `panelHeight=275px`, `itemCount=6`, chevron-up visible: **PASS**
+  - Light & dark themes visually verified via screenshots: **PASS**
+  - Mobile `390×844` collapsed & expanded overflow: `false` / `false`: **PASS**
+  - Console errors: `0` | Exceptions: `0`: **PASS**
+  - *Note:* CDP synthetic `Enter` dispatch without `text: '\r'` did not synthesize a native button click in the headless harness (`aria-expanded` stayed `"true"`), though native `<button type="button">` handles `Enter`/`Space` and focus-visible ring rendered cleanly in screenshots.
+
+### GitHub & Sprint Status
+- **Sprint 2 NOT started.** **No commit or push made.**
+
+---
+
+## Development Session — 2026-12-22 (Sprint 2 — Day 6)
+
+### Current Sprint and Day
+Sprint 2 — Day 6 (Functional Dashboard and Mock Data Services) — **Completed**
+
+### Pre-Sprint 2 Prerequisite Check
+Verified all pre-Sprint 2 refinements are intact in the live codebase before proceeding:
+- Softer warm-sage light theme (`#eef1ed` background, `#e7ebe5` sidebar, `#f4f6f2` surface, `#535e54` muted) with dark theme preserved.
+- Desktop one-viewport layout (`lg:h-screen lg:h-dvh lg:overflow-hidden`) with natural mobile/tablet scrolling.
+- `Recent Activity` and `Activity` button removed from Dashboard; `Activity` placed in the sidebar between `My Tasks` and `Sticky Notes` (`/activity`).
+- `Productivity Overview` moved from Dashboard to `Analytics` (`/analytics`).
+- `Upcoming Deadlines` collapsible, collapsed by default, with red attention badge.
+
+### Completed Work
+- **Typed task & overview contracts (`frontend/src/features/dashboard/types/dashboard.ts`):**
+  - Added `TaskRecord` (raw persisted shape with local ISO `dueDate: YYYY-MM-DD`, `isCompleted`, optional `completedAt`), `DashboardOverview`, and `ProductivitySummary`.
+  - Updated `DashboardTask` (derived view model) to retain `dueDate` alongside `status` and `dueLabel`.
+- **Pure, date-aware selector layer (`frontend/src/services/taskSelectors.ts`):**
+  - Local calendar date utilities (`toLocalIsoDate`, `addCalendarDays`, `formatRelativeDueLabel`) to avoid UTC offset drift.
+  - `isTaskOverdue` and `resolveTaskStatus` strictly ensure completed tasks are never counted as pending or overdue (`total === completed + pending + overdue`).
+  - `toDashboardTask`, `calculateDashboardStats`, `selectTodaysFocus` (flagged `isTodayFocus` or due today, ordered `overdue -> pending -> completed`, then `high -> medium -> low`), `selectUpcomingDeadlines` (non-completed tasks overdue or due within `windowDays = 7`, sorted chronologically then by priority), and `calculateProductivitySummary` (handles empty weekly arrays gracefully).
+- **API-ready mock data service (`frontend/src/services/dashboardService.ts`):**
+  - Read-only facade exporting `getTasks`, `getDashboardOverview`, `getProductivitySummary`, `getRecentActivity`, and `dashboardService`.
+  - Uses `localStorage` key `stikin-tasks-v1` with runtime schema validation (`isValidTaskRecord`) and automatic fallback/seeding from `createMockTasks(referenceDate)` when storage is empty, malformed, or unavailable.
+  - Kept cleanly decoupled from UI components so a future Spring Boot REST client can replace `getTasks` / overview fetchers without rewriting dashboard components.
+- **Date-anchored mock dataset (`frontend/src/features/dashboard/data/dashboardMockData.ts`):**
+  - Replaced hardcoded relative date strings on tasks with `createMockTasks(referenceDate = new Date())` using `addCalendarDays` (12 tasks: `6` completed, `4` pending, `2` overdue; preserves IDs `task-01`..`task-12`, `MOCK_TASKS`, `MOCK_WEEKLY_PRODUCTIVITY`, `MOCK_RECENT_ACTIVITY`, `getTimeGreeting`, and `formatCurrentDate`).
+- **Data-driven pages & graceful empty states:**
+  - `DashboardPage.tsx` computes overview via `useMemo(() => dashboardService.getDashboardOverview(), [])` and passes `stats`, `todaysFocus`, `upcomingDeadlines`, and `attentionCount`.
+  - `ActivityPage.tsx` reads via `useMemo(() => dashboardService.getRecentActivity(), [])`.
+  - `AnalyticsPage.tsx` reads via `useMemo(() => dashboardService.getProductivitySummary(), [])`.
+  - `TodaysFocus.tsx` adds an empty state (`"No focus tasks for today"` + link to `/tasks`).
+  - `UpcomingDeadlines.tsx` accepts optional `attentionCount?: number` (defaults to `tasks.filter((t) => t.status !== 'completed').length`), displays neutral `0` when empty, and preserves collapsed-by-default behavior, `ChevronDown`/`ChevronUp`, `aria-expanded`, smooth transition, and Calendar link.
+  - `RecentActivity.tsx` adds an empty state (`"No recent activity yet..."`).
+  - `ProductivityOverview.tsx` accepts `summary: ProductivitySummary` and renders an empty state when `weekly.length === 0 || !peakDay`.
+
+### Files Created, Modified, and Deleted
+- **Created:**
+  - `frontend/src/services/taskSelectors.ts`
+  - `frontend/src/services/dashboardService.ts`
+- **Modified:**
+  - `frontend/src/features/dashboard/types/dashboard.ts`
+  - `frontend/src/features/dashboard/data/dashboardMockData.ts`
+  - `frontend/src/pages/DashboardPage.tsx`
+  - `frontend/src/pages/ActivityPage.tsx`
+  - `frontend/src/pages/AnalyticsPage.tsx`
+  - `frontend/src/features/dashboard/components/TodaysFocus.tsx`
+  - `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx`
+  - `frontend/src/features/dashboard/components/RecentActivity.tsx`
+  - `frontend/src/features/dashboard/components/ProductivityOverview.tsx`
+  - `documentation/DEVELOPMENT_ROADMAP.md`
+  - `documentation/IMPLEMENTATION_LOG.md`
+- **Deleted:** None in Day 6 (`ActivityDropdown.tsx` was deleted in the prior Pre-Sprint 2 refinement).
+
+### Technical Decisions
+- **Separated `TaskRecord` from `DashboardTask`:** Stores canonical `isCompleted` and `YYYY-MM-DD` `dueDate` rather than stale precomputed status/label strings.
+- **No new Zustand store created:** Read-only derived overview uses `useMemo` + `dashboardService` to avoid redundant state complexity before Day 7 task CRUD.
+- **No new npm dependencies installed** and `documentation/PROJECT_CONTEXT.md` left untouched (no approved architecture/product requirement changed).
+
+### Errors Encountered and Solutions
+- During edits to `UpcomingDeadlines.tsx`, renaming local `attentionCount` to `badgeCount` briefly left a JSX reference to `attentionCount`; fixed immediately before formatting, building, and testing.
+- Prettier flagged formatting in newly created `frontend/src/services/taskSelectors.ts`; resolved via `npm --prefix frontend run format`.
+
+### Verification Results
+- **Automated / Static Checks:**
+  - `npm --prefix frontend run format:check`: **PASS** (exit `0`, all files formatted)
+  - `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+  - `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2348` modules transformed, built in `1.56s`; `dist/index.html` `1.51 kB`, `dist/assets/index-C6FLxHKA.css` `42.66 kB`, `dist/assets/index-Dzgo7S7y.js` `477.17 kB`)
+- **Live Headless Chrome QA (`scratch/qa-day6.mjs`, `Chrome/159.0.8154.108`):**
+  - `SEEDED_CHECK`: `storedCount: 12`, stats `["12","06","04","02"]`, `focusOrder: ["Prepare Sprint 2 API outline","Finish Sprint 1 dashboard overview","Review weekly study notes","Clean up workspace checklist"]`, `dlExpanded: "false"`, `dlLabel: "Expand Upcoming Deadlines (6 tasks needing attention)"`, `removedProductivity: true`, `removedActivity: true`, `vOverflow: false`, `hOverflow: false`.
+  - `CONSISTENCY_CHECK` (past completed + past overdue + far-future `2099` pending): stats `["03","01","01","01"]`, `dlLabel: "Expand Upcoming Deadlines (1 task needing attention)"` (completed past task not counted as overdue; far-future task excluded from 7-day window).
+  - `EMPTY_STATE` (`[]`): stats `["00","00","00","00"]`, `hasFocusEmpty: true`, `hasDlEmptyLabel: true`, `dlLabel: "Expand Upcoming Deadlines (0 tasks needing attention)"`.
+  - `ROUTES_AND_VPS`: `/activity` `actCount: 5`, `/analytics` `hasChart: true`, `1280×720` `{vOverflow:false, hOverflow:false}`, `390×844` `{naturalScroll:true, hOverflow:false}`.
+  - `QUICK_ACTION_TASKS`: navigated to `/tasks`.
+  - Console errors: `0` | Page exceptions: `0` | Failed network requests: `0`.
+- **Screenshots Captured & Visually Inspected (Scratch Directory):**
+  - `day6-dashboard-1440-light.png`
+  - `day6-empty-state-1440-light.png`
+
+### Remaining Issues and Limitations
+- No unit-test runner (e.g., Vitest) is configured yet; selector edge cases were verified via live headless Chrome `localStorage` injection rather than an `npm test` suite.
+- Dark-theme and tablet `768px` screenshots were not re-captured during the Day 6 run specifically (theme CSS tokens and responsive layout classes did not change from the verified Pre-Sprint 2 runs).
+- Mock persistence uses `localStorage` (`stikin-tasks-v1`); clearing browser storage re-seeds the 12 sample tasks. No task mutations/CRUD or backend API exist yet.
+- `frontend/src/App.css` remains an unused legacy Vite stylesheet.
+- `RecentActivity` on `ActivityPage` retains `lg:h-full`, leaving a small empty band below the 5th item on desktop (cosmetic only).
+
+### GitHub & Sprint Status
+- **Sprint 2 — Day 6:** `Completed` (`6 / 30` working days completed)
+- **Sprint 2 — Day 7:** `Not Started`
+- **No GitHub commit or push was performed** (Sprint 1 checkpoint `b47bcee` remains intact on `origin/main`; Pre-Sprint 2 refinements and Day 6 changes remain uncommitted locally).
+
+### Next Task
+Await user review and separate QA instructions / GitHub checkpoint decision before starting **Sprint 2 — Day 7**.
+
+---
+
+## Development Session — 2026-12-22 (Sprint 2 — Day 6: Independent QA & Defect Fixes)
+
+### QA Verdict
+**PASS (after fixing 5 defects discovered during independent audit)** — Sprint 2 — Day 6 remains `Completed`. Day 7 was **not** started; **no Git commit or push was performed**.
+
+### Tests Executed
+1. **Static & Build Checks:** `npm --prefix frontend run lint`, `npm --prefix frontend run format:check`, `npm --prefix frontend run build`.
+2. **Code & Dataset Audit:** Inspected `taskSelectors.ts`, `dashboardService.ts`, `dashboardMockData.ts`, `dashboard.ts`, `DashboardPage.tsx`, `WelcomeSection.tsx`, `StatsGrid.tsx`, `StatCard.tsx`, `TodaysFocus.tsx`, `UpcomingDeadlines.tsx`, `ActivityPage.tsx`, `AnalyticsPage.tsx`, `RecentActivity.tsx`, `ProductivityOverview.tsx`, `QuickActions.tsx`, `router.tsx`, `index.html`, and `useAppStore.ts`. Confirmed zero duplicate task/activity datasets across `frontend/src/`.
+3. **Node Date & Selector Edge-Case Suite (`scratch/qa-day6-dates.mts`):** Tested midnight IST boundary, `-1`/`0`/`+1`/`+6`/`+7`/`+8`/`-6`/`-7` offsets, year rollover (`2026-12-31 → 2027-01-01`), leap year (`2028-02-29`), invalid/rollover dates (`"not-a-date"`, `"2026-02-30"`, `"2026-13-45"`, `""`), mutually exclusive stats, Today's Focus ordering/inclusion, Upcoming Deadlines window boundaries, empty arrays, and productivity summary.
+4. **Live Headless Chrome QA (`scratch/qa-day6-full.mjs`, `Chrome/159.0.8154.108`):**
+   - Seeded state & refresh persistence (`localStorage` `stikin-tasks-v1`).
+   - Collapsible `Upcoming Deadlines` keyboard control (`Enter` to expand, `Space` to collapse, `aria-expanded`, `aria-hidden`).
+   - Malformed storage payloads (`broken-json`, `object`, `null`, `missing-fields`, `invalid-date`, `rollover-date`, `month-13`).
+   - Unavailable `localStorage` simulation (`SecurityError` on `window.localStorage` getter).
+   - Edge-case date injection (yesterday pending, yesterday completed, today pending, tomorrow focus, `+7` days, `+8` days) and empty array (`[]`).
+   - Quick Actions (`Create Task`, `Create Note`, `View Calendar`), sidebar active states (`/activity`, `/analytics`), and browser `history.back()` / `history.forward()`.
+   - Responsive matrix across **8 viewports × 2 themes** (`1920×1080`, `1440×900`, `1366×768`, `1280×720`, `1024×768`, `768×1024`, `390×844`, `320×700` × light & dark) + screenshot inspection.
+   - Accessibility checks (`lang="en"`, skip link, `H1 → H2 → H3`, `0` unlabeled buttons, `0` unlabeled links) and runtime error checks (`consoleErrors`, `exceptions`, `failedRequests`).
+
+### Defects Discovered & Fixed
+1. **BUG-03 (High — Runtime Crash): App crashed when `window.localStorage` is blocked/unavailable**
+   - **Root cause:** `frontend/src/stores/useAppStore.ts` accessed `window.localStorage` in `getInitialTheme()` and `persistTheme()` without `try/catch`, causing an uncaught `SecurityError` on startup (`rendered: false`, `exceptions: ["Uncaught"]`).
+   - **Fix:** Wrapped both helpers in `try/catch` with graceful fallback to `'light'` theme in memory.
+   - **Re-test:** Unavailable `localStorage` now renders cleanly (`rendered: true`, `stats: ["12","06","04","02"]`, `exceptions: []`).
+2. **BUG-04 (Medium — Data Validation): Invalid and rollover ISO dates accepted by `isValidTaskRecord` and `parseLocalIsoDate`**
+   - **Root cause:** `dashboardService.ts` checked only `typeof record.dueDate === 'string'`; `taskSelectors.ts` allowed invalid strings (`"Invalid Date"` rendered) and calendar rollovers (`"2026-02-30"` → `Mar 2` overdue, `"2026-13-01"` → `Jan 1` pending).
+   - **Fix:** Added exported `isValidIsoDate()` to `frontend/src/services/taskSelectors.ts` (strict `YYYY-MM-DD` regex + calendar rollover check), guarded `parseLocalIsoDate`, `diffInCalendarDays`, `formatRelativeDueLabel` (`'No due date'`), `isTaskOverdue`, and `selectUpcomingDeadlines`, and enforced `isValidIsoDate(record.dueDate)` inside `dashboardService.ts`'s `isValidTaskRecord`.
+   - **Re-test:** `qa-day6-dates.mts` improved from `33/37` to **`37/37` PASS**; Chrome malformed storage tests rejected `invalid-date`, `rollover-date`, and `month-13` and re-seeded `12` valid tasks with `hasInvalidDateText: false`.
+3. **BUG-05 (Medium — Responsive UI): `Upcoming Deadlines` due dates hidden at `1024px–1279px` (`lg` breakpoint)**
+   - **Root cause:** Mobile due-date span used `lg:hidden` while desktop due-date span used `hidden ... xl:inline`, leaving `0` visible due dates at `1024×768`.
+   - **Fix:** Changed inline due-date span in `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx` from `lg:hidden` to `xl:hidden`.
+   - **Re-test:** `visibleDueDatesAtLg` improved from `0` to **`6`**, visually confirmed in `qa-dashboard-1024-dark-expanded.png`.
+4. **BUG-06 (Low — Timezone): `<time dateTime>` used UTC instead of local date**
+   - **Root cause:** `frontend/src/features/dashboard/components/WelcomeSection.tsx` used `now.toISOString().slice(0, 10)`, which shifts 1 day early near midnight in positive UTC offsets (e.g., IST).
+   - **Fix:** Replaced with `toLocalIsoDate(now)`.
+5. **BUG-07 (Low — Chart Accuracy): `0`-completed bar rendered at `12%` height**
+   - **Root cause:** `frontend/src/features/dashboard/components/ProductivityOverview.tsx` applied `Math.max(..., 12)` unconditionally even when `point.completed === 0`.
+   - **Fix:** Returned `0` height when `point.completed === 0`, keeping the `12%` minimum only for positive counts.
+
+### Files Modified During QA
+- `frontend/src/services/taskSelectors.ts`
+- `frontend/src/services/dashboardService.ts`
+- `frontend/src/stores/useAppStore.ts`
+- `frontend/src/features/dashboard/components/WelcomeSection.tsx`
+- `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx`
+- `frontend/src/features/dashboard/components/ProductivityOverview.tsx`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Post-Fix Verification Results
+- `qa-day6-dates.mts`: **`37/37` passed, `0` failed**
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build`: **PASS** (exit `0`, Vite `v8.4.4`, `2348` modules, `1.05s`; `dist/index.html` `1.51 kB`, `dist/assets/index-C6FLxHKA.css` `42.66 kB`, `dist/assets/index-ufq3rAm2.js` `477.57 kB`)
+- `qa-day6-full.mjs` (headless Chrome):
+  - All `16` viewport × theme combinations PASS (desktop `0` vertical/horizontal overflow; tablet/mobile natural vertical scroll, `0` horizontal overflow).
+  - `deadlinesKeyboard`: `Enter` expanded (`"true"`, `6` items), `Space` collapsed (`"false"`).
+  - `unavailableStorage`: `rendered: true`, `stats: ["12","06","04","02"]`.
+  - `malformedStorage`: all `7` cases fell back cleanly to valid `12` tasks, `hasInvalidDateText: false`.
+  - `dateEdges`: `stats: ["06","01","04","01"]`, `dlLabel: "...(4 tasks needing attention)"`, `focusTexts: ["Today pending","Tomorrow pending focus"]`.
+  - `emptyState`: `stats: ["00","00","00","00"]`, `stillEmptyInStorage: true`, both empty states visible.
+  - `navigation`: Quick Actions, `/activity` (`5` items), `/analytics` (`7` bars, sample chart), active states, and `back`/`forward` PASS.
+  - `consoleErrors: []`, `exceptions: []`, `failedRequests: []`.
+
+### Remaining Limitations
+- Corrupted non-JSON string (`broken-json`) falls back to seeded tasks in memory without overwriting the raw `localStorage` entry (intentionally non-destructive, `reseededCount: -1`).
+- No `npm test` runner (e.g., Vitest) is configured in `frontend/package.json` yet; edge-case tests were run externally via Node 26 native TypeScript stripping.
+- On `1024×768` expanded deadlines, long titles truncate with ellipsis and the list scrolls cleanly inside the card (expected one-viewport behavior).
+- `frontend/src/App.css` remains an unused legacy stylesheet; `RecentActivity` on `ActivityPage` retains `lg:h-full` leaving a small empty band below the 5th item on desktop.
+- `TaskRecord` persistence is still read-only mock storage (`stikin-tasks-v1`) until Sprint 2 — Day 7 task CRUD.
+
+### Screenshots Inspected (Scratch Directory)
+- `qa-dashboard-1440-light-collapsed.png`
+- `qa-dashboard-1440-light-expanded.png`
+- `qa-dashboard-1440-dark-expanded.png`
+- `qa-dashboard-1280x720-light.png`
+- `qa-dashboard-1024-dark-expanded.png`
+- `qa-tablet-768-light.png`
+- `qa-mobile-390-light.png`
+- `qa-mobile-390-dark.png`
+- `qa-activity-1440-light.png`
+- `qa-analytics-1440-dark.png`
+
+### GitHub & Sprint Status
+- **Sprint 2 — Day 6:** `Completed` (QA Passed after 5 fixes).
+- **Sprint 2 — Day 7:** `Not Started`.
+- **No GitHub commit or push was performed.**
+
+---
+
+## Development Session — 2026-12-22 (Sprint 2 — Day 7)
+
+### Current Sprint and Day
+Sprint 2 — Day 7 (Task CRUD Implementation) — **Completed**
+
+### Completed Work
+- **Extended canonical task & activity models (`frontend/src/features/dashboard/types/dashboard.ts`):**
+  - Added optional `description`, `createdAt`, and `updatedAt` to `TaskRecord` and made `dueDate` optional (`YYYY-MM-DD`).
+  - Added `CreateTaskInput`, `UpdateTaskInput`, `TASK_CATEGORIES`, and `TaskCategory`.
+  - Extended `ActivityType` with `'task_updated'` and `'task_deleted'` (and added `Pencil` / `Trash2` mappings in `activityConfig.ts`), plus optional `createdAt?: string` on `ActivityItem`.
+- **Pure selector updates (`frontend/src/services/taskSelectors.ts`):**
+  - Safely handle optional `dueDate` across `diffInCalendarDays`, `formatRelativeDueLabel` (`'No due date'`), `isTaskOverdue`, `selectTodaysFocus`, and `selectUpcomingDeadlines` (tasks without due dates are never marked overdue or shown as upcoming deadlines).
+  - Forward `description` in `toDashboardTask`.
+- **Dedicated CRUD & sync service (`frontend/src/services/taskService.ts` + `dashboardService.ts`):**
+  - Implemented `getTasks`, `getTaskById`, `createTask`, `updateTask`, `deleteTask`, `getRecentActivity`, `subscribeTaskChanges`, and `getTaskStoreRevision`.
+  - Persists tasks (`stikin-tasks-v1`) and activities (`stikin-activities-v1`) in `localStorage` with runtime schema validation, strict ISO date checks (`isValidIsoDate`), and full in-memory fallback when `localStorage` is unavailable or throws.
+  - Validates required/trimmed non-blank titles, category, priority, and optional due dates (`TaskValidationError`); preserves untouched fields (including `isCompleted`, `completedAt`, `createdAt`) on edit; generates unique IDs (`crypto.randomUUID()` with safe fallback); emits activity logs once per actual mutation (`task_created`, `task_updated`, `task_deleted`) with dynamic relative timestamps.
+  - `dashboardService.ts` delegates reads and CRUD mutations to `taskService.ts` (single source of truth; zero duplicated datasets).
+- **Lightweight reactive sync without a new Zustand store (`frontend/src/hooks/useDashboardData.ts`):**
+  - Added `useTasks`, `useDashboardOverview`, and `useRecentActivity` built on React's `useSyncExternalStore` + `storage` cross-tab listener.
+  - Wired `DashboardPage`, `TasksPage`, and `ActivityPage` to stay synchronized automatically after every Create, Edit, or Delete.
+- **Modular Task CRUD UI & My Tasks page (`frontend/src/features/tasks/components/` + `frontend/src/pages/TasksPage.tsx`):**
+  - `TaskFormDialog.tsx` — reusable Create / Edit modal with inline `role="alert"` validation, whitespace-only rejection, preserved input on error, optional description, category, priority, optional due date/time with Clear controls, and Today's Focus checkbox.
+  - `TaskDetailsDialog.tsx` — read-only details view displaying status/priority/focus badges, description fallback, category, due date/time fallback, created/updated/completed timestamps, plus `Edit` and `Delete` actions.
+  - `DeleteTaskDialog.tsx` — explicit confirmation dialog naming the target task, with `Cancel` and destructive `Delete Task`.
+  - `TaskListItem.tsx` — row item with click-to-view title, status/priority/metadata, and isolated `View`, `Edit`, and `Delete` icon buttons (`e.stopPropagation()`).
+  - `TasksPage.tsx` — replaces the `/tasks` placeholder in `router.tsx`; shows total/active/completed summary, `+ Create Task`, scrollable task list, empty state, and all three dialogs. No search/filter/sort/grouping (Day 9) or calendar (Day 10) controls added.
+  - Updated `QuickActions.tsx` (`Create Task` tooltip) and `TodaysFocus.tsx` (empty-state copy) to reflect working task creation.
+  - Updated `ActivityPage.tsx` and `RecentActivity.tsx` to support smooth internal scrolling on desktop as activity entries grow, and switched badge label to `Local activity`.
+
+### Files Created, Modified, and Deleted
+- **Created:**
+  - `frontend/src/services/taskService.ts`
+  - `frontend/src/hooks/useDashboardData.ts`
+  - `frontend/src/features/tasks/components/TaskFormDialog.tsx`
+  - `frontend/src/features/tasks/components/TaskDetailsDialog.tsx`
+  - `frontend/src/features/tasks/components/DeleteTaskDialog.tsx`
+  - `frontend/src/features/tasks/components/TaskListItem.tsx`
+  - `frontend/src/pages/TasksPage.tsx`
+- **Modified:**
+  - `frontend/src/features/dashboard/types/dashboard.ts`
+  - `frontend/src/features/dashboard/data/activityConfig.ts`
+  - `frontend/src/services/taskSelectors.ts`
+  - `frontend/src/services/dashboardService.ts`
+  - `frontend/src/pages/DashboardPage.tsx`
+  - `frontend/src/pages/ActivityPage.tsx`
+  - `frontend/src/features/dashboard/components/RecentActivity.tsx`
+  - `frontend/src/features/dashboard/components/TodaysFocus.tsx`
+  - `frontend/src/features/dashboard/components/QuickActions.tsx`
+  - `frontend/src/router.tsx`
+  - `documentation/DEVELOPMENT_ROADMAP.md`
+  - `documentation/IMPLEMENTATION_LOG.md`
+- **Deleted:** None.
+- **Untouched:** `documentation/PROJECT_CONTEXT.md`.
+
+### Technical Decisions
+- **Dedicated `taskService.ts` + `useSyncExternalStore`:** Keeps CRUD API cleanly replaceable with Spring Boot REST endpoints and synchronizes Dashboard, My Tasks, and Activity without adding a new Zustand store or external dependencies.
+- **No-op edit guard:** `updateTask` skips saving and avoids writing duplicate `task_updated` activity entries when submitted values match existing fields.
+- **In-memory fallback:** Ensures CRUD remains usable even when `localStorage` is disabled/full.
+
+### Verification Results
+- **Static & Build Checks:**
+  - `npm --prefix frontend run format:check`: **PASS** (exit `0`, all files formatted)
+  - `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+  - `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2358` modules, `1.20s`; `dist/index.html` `1.51 kB`, `dist/assets/index-DIS7iAo7.css` `44.78 kB`, `dist/assets/index-e0Op-8FV.js` `502.67 kB` — Vite informational >500 kB chunk advisory)
+- **End-to-End Headless Chrome QA (`scratch/qa-day7.mjs`, `Chrome/159.0.8154.108`):**
+  - Validation: empty and whitespace-only titles rejected (`"Task title is required and cannot be blank."`), draft description preserved, dialog stays open.
+  - Create: 4 tasks created (`12 → 16`), unique IDs, trimmed title, `15:30` formatted as `"3:30 PM"`, `createdAt`/`updatedAt` populated.
+  - Read: minimal task shows `"No description provided for this task."` and `"No due date"`; full task shows title, description, `Backend`, `3:30 PM`, and `Today's Focus`.
+  - Update: editing completed `task-08` updated title, description, priority, and `updatedAt` while preserving `isCompleted: true` and `completedAt`.
+  - Delete: `Cancel` kept `16` tasks; `Delete Task` removed task (`15`), persisted across page refresh (`15`).
+  - Cross-feature sync: Dashboard updated to `["15","06","06","03"]` (`sumMatches: true`), `Ship Day 7 CRUD` appeared in `Today's Focus`, `Upcoming Deadlines` badge updated to `9`. Activity recorded `11` entries (`5` seeded + `4` created + `1` updated + `1` deleted); revisiting did not duplicate (`11`).
+  - Responsive: `1440×900` dark (`hOverflow: false`, `vOverflow: false`), `768×1024` light (`hOverflow: false`, natural scroll), `390×844` dark (`hOverflow: false`, natural scroll), `320×700` light (`hOverflow: false`, natural scroll).
+  - Runtime: `consoleErrors: []`, `exceptions: []`, `failedRequests: []`.
+- **Screenshots Inspected (Scratch Directory):**
+  - `day7-tasks-1440-light.png`
+  - `day7-create-dialog-1440-light.png`
+  - `day7-details-dialog-1440-light.png`
+  - `day7-delete-dialog-1440-light.png`
+  - `day7-tasks-1440-dark.png`
+  - `day7-tasks-390-dark.png`
+  - `day7-activity-1440-dark.png`
+  - `day7-dashboard-1440-dark.png`
+
+### Known Bugs and Limitations
+- Informational Vite bundle advisory: `index-e0Op-8FV.js` is `502.67 kB` minified (`156.52 kB` gzipped), slightly above the 500 kB default warning threshold (route-level lazy loading can address this in a future optimization pass).
+- Minor cosmetic note: inside `TaskDetailsDialog`, the `Sparkles` icon sits right beside `"Today's Focus"` inside the `brand` `Badge` without extra horizontal gap (`badge.tsx` left untouched to keep scope tight).
+- No `npm test` unit runner configured yet; verification used static checks + end-to-end headless Chrome automation.
+- Seeded mock tasks do not carry `createdAt`/`updatedAt` until edited (`TaskDetailsDialog` gracefully shows `"Not recorded"` for unrecorded timestamps).
+- `frontend/src/App.css` remains an unused legacy Vite stylesheet.
+- Sprint 2 changes remain uncommitted locally (Sprint 2 GitHub checkpoint happens once at the end of Sprint 2 after Days 6–10 + full sprint QA).
+
+### GitHub & Sprint Status
+- **Sprint 2 — Day 7:** `Completed` (`7 / 30` working days completed)
+- **Sprint 2 — Day 8:** `Not Started`
+- **No Git commit or push occurred.**
+
+### Next Task
+Await separate QA instructions for **Sprint 2 — Day 7** before starting **Sprint 2 — Day 8**.
+
+---
+
+## Development Session — 2026-12-22 (Sprint 2 — Day 7: Independent QA & Defect Fixes)
+
+### QA Verdict
+**PASS (after fixing 6 genuine defects discovered during independent QA)** — Sprint 2 — Day 7 remains `Completed`. Day 8–10 features were **not** implemented; **no Git commit or push occurred** (GitHub checkpoint happens once at the end of Sprint 2).
+
+### Scope of Independent Verification
+- Audited actual source code across `taskService.ts`, `taskSelectors.ts`, `dashboardService.ts`, `useDashboardData.ts`, `TasksPage.tsx`, `TaskFormDialog.tsx`, `TaskDetailsDialog.tsx`, `DeleteTaskDialog.tsx`, `TaskListItem.tsx`, `dashboardMockData.ts`, and `dashboard.ts`.
+- Executed live headless Chrome independent QA (`scratch/qa-day7-indep.mjs`, `Chrome/159.0.8154.108`):
+  - Full CRUD (all fields, required-only, `dueTime`-only edge case, validation, trimming, unique IDs, timestamps, Read vs stored JSON comparison, Edit ALL fields + no-op edit + completed-task preservation, Delete `Escape`/`Cancel`/confirm + refresh persistence).
+  - Persistence & resilience: refresh persistence, `broken-json`, duplicate-ID `localStorage` injection, and full **Create + Delete CRUD under unavailable `localStorage` (`SecurityError`)**.
+  - Cross-feature propagation: Dashboard stats, `Today's Focus`, `Upcoming Deadlines` badge, and Activity feed (verified zero duplicate entries across repeated navigation).
+  - Responsive matrix: **6 viewports × 2 themes** (`1440×900`, `1280×800`, `1024×768`, `768×1024`, `390×844`, `320×700` × light & dark) on `/tasks`, plus mobile & desktop Create Dialog overflow checks.
+  - Accessibility: keyboard `Enter` opening Create Dialog, `autoFocus`, `aria-required`, explicit `<label htmlFor>` coverage, `Shift+Tab` focus trap, `Escape` closing across Create/Details/Delete, **focus return after close**, `role="alert"` validation messages, and accessible button names.
+- Ran `npm --prefix frontend run format:check`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
+
+### Defects Discovered & Fixed
+1. **BUG-08 (Medium — Accessibility): Missing `aria-required="true"` on Title input**
+   - Added `aria-required="true"` to `<Input id="task-title">` in `frontend/src/features/tasks/components/TaskFormDialog.tsx` (retaining `noValidate` for custom inline errors).
+2. **BUG-09 (Medium — Accessibility): Dialog close dropped focus to `document.body`**
+   - Controlled Radix dialogs opened without `<DialogTrigger>` do not auto-restore focus to the opener.
+   - Added `lastTriggerRef`, `createBtnRef`, `suppressRestoreRef`, and `handleCloseAutoFocus` in `frontend/src/pages/TasksPage.tsx` (forwarded via optional `onCloseAutoFocus` on `TaskFormDialog`, `TaskDetailsDialog`, and `DeleteTaskDialog`) so closing via `Escape`/`Cancel`/`Close`/`X`/delete returns focus to the triggering element or falls back cleanly to the `Create Task` button.
+3. **BUG-10 (Medium — Data Integrity / Console Error): Duplicate IDs accepted from `localStorage`**
+   - Injected duplicate IDs (`dup-1`) triggered React key error (`Encountered two children with the same key`).
+   - Added `hasUniqueIds()` validation inside `loadTasks()` and `loadActivities()` in `frontend/src/services/taskService.ts` so malformed storage with duplicate IDs cleanly re-seeds valid unique records (`12/12` unique, `0` console errors).
+4. **BUG-11 (Low — Display Consistency): `dueTime` without `dueDate` silently hidden**
+   - Updated `TaskDetailsDialog.tsx` and `TaskListItem.tsx` to render `No due date · <time>` when `dueTime` is present without `dueDate`.
+5. **BUG-12 (Low — Listener Hygiene): Per-subscriber `storage` listeners & missed `localStorage.clear()`**
+   - Replaced per-subscriber `window.addEventListener('storage', ...)` in `taskService.ts` with a single module-level listener attached on `0 → 1` subscribers, detached on `1 → 0`, and handling `event.key === null`.
+6. **BUG-13 (Low — Visual Polish): `Sparkles` icon flush against `"Today's Focus"` badge text**
+   - Added `className="gap-1"` on the `brand` `Badge` inside `TaskDetailsDialog.tsx`.
+
+### Files Changed During QA
+- `frontend/src/services/taskService.ts`
+- `frontend/src/features/tasks/components/TaskFormDialog.tsx`
+- `frontend/src/features/tasks/components/TaskDetailsDialog.tsx`
+- `frontend/src/features/tasks/components/DeleteTaskDialog.tsx`
+- `frontend/src/features/tasks/components/TaskListItem.tsx`
+- `frontend/src/pages/TasksPage.tsx`
+- `documentation/DEVELOPMENT_ROADMAP.md`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Post-Fix Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build`: **PASS** (exit `0`, Vite `v8.4.4`, `2358` modules, `1.29s`; `dist/index.html` `1.51 kB`, `dist/assets/index-DIS7iAo7.css` `44.78 kB`, `dist/assets/index-DoM7OYwf.js` `503.51 kB`)
+- `qa-day7-indep.mjs` (headless Chrome):
+  - `a11yCreateDialog`: `titleAriaRequired: "true"`, `unlabeledControls: []`, `afterShiftTabInside: true`, `afterEscCreate: { dialogStillOpen: false, activeText: "Create Task" }`.
+  - `createAndRead`: validation (`emptyErr`, `wsErr`, `role="alert"`, `aria-invalid="true"`, `aria-describedby="task-title-error"`), full & required-only create, `timeOnlyRowShowsTime: true`, `timeOnlyDetailsShowsTime: true`, all Read fields matched stored JSON.
+  - `updateCheck`: all 12 assertions `true` (all fields updated, `createdAt` unchanged, `updatedAt` changed, no-op edit did not duplicate activity, `isCompleted` & `completedAt` preserved).
+  - `deleteAndPersist`: `Escape`/`Cancel` kept `15`, confirmed delete persisted `14` after refresh, `uniqueIds: true`, `deletedGone: true`.
+  - `duplicateIdStorage`: re-seeded `12` unique tasks; `brokenJsonTasks: 12`; `unavailableStorageCrud`: `12 → 13 → 12` cleanly in memory.
+  - `crossFeature`: Dashboard `["13","06","05","02"]`, `hasFocus: true`, `Upcoming Deadlines` badge `7`; Activity `6` entries before & after repeated navigation.
+  - `responsive`: all `12` viewport×theme runs `hOverflow: false`; desktop (`1440`/`1280`/`1024`) `vOverflow: false`; tablet/mobile natural vertical scroll; Create Dialog `dialogOverflow: false` at `390×844` light & `1440×900` dark.
+  - Runtime: `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`, `failedRequests: []`.
+
+### Screenshots Inspected (Scratch Directory)
+- `qa7-create-dialog-390-light.png`
+- `qa7-create-dialog-1440-dark.png`
+- `qa7-tasks-1024-light.png`
+- `qa7-tasks-320-dark.png`
+
+### Remaining Limitations
+- Informational Vite chunk advisory (`index-DoM7OYwf.js` is `503.51 kB` minified / `156.80 kB` gzipped); route-level lazy loading can address this later.
+- No `npm test` unit runner configured yet in `frontend/package.json`.
+- Cross-tab `storage` listener was verified via code audit & build (single headless Chrome tab in CDP harness).
+- Keyboard `Enter` return-focus on row `View` button was verified by code & `Create Task` `Enter`/`Escape` flow; live `View` click in the automated harness triggered the fallback (`Create Task`) because `.click()` did not focus the row button first.
+- Seeded mock tasks lack `createdAt`/`updatedAt` until edited (`TaskDetailsDialog` shows `"Not recorded"`).
+- `frontend/src/App.css` remains an unused legacy stylesheet.
+
+### GitHub & Sprint Status
+- **Sprint 2 — Day 7:** `Completed` (**Independent QA Passed after 6 fixes**).
+- **Sprint 2 — Day 8:** `Not Started`.
+- **No Git commit or push was performed** (end-of-Sprint-2 checkpoint after Days 6–10 + full sprint QA).
+
+---
+
+## Development Session — 2026-12-22 (Pre-Day 8 Milestone: Smart Recurring Tasks & Missed-Task Management)
+
+### Status
+**Implemented & Verified (PASS — awaiting final review before Sprint 2 — Day 8)**
+Day 8, Day 9, and Day 10 were **not** started. **No Git commit or push occurred.**
+
+### Recurrence & Status Architecture
+- **Priorities (`TaskPriority`):** Extended to `'easy' | 'low' | 'medium' | 'high' | 'critical'` (`'low'` retained for backwards compatibility with existing seeded records; form exposes `Easy`, `Medium`, `High`, `Critical`).
+- **Frequencies (`RecurrenceFrequency`):** `none`, `daily`, `weekly`, `monthly`, `bimonthly` (2 months), `quarterly` (3 months), `quadrimester` (4 months), `yearly`.
+- **Statuses (`TaskStatus`):** Extended to `'completed' | 'missed' | 'overdue' | 'pending'`. `DashboardStats` includes `missed`, preserving mutual exclusivity (`total === completed + pending + overdue + missed`).
+- **Task Metadata (`TaskRecord`):** Added optional `isMissed`, `missedAt`, `recurrenceFrequency`, `recurrenceSeriesId`, `recurrenceAnchorDate`, `occurrenceDate`, and `recurrenceEnabled` (one-time & seeded tasks remain 100% compatible).
+- **Activity Types (`ActivityType`):** Added `'task_missed'` and `'series_stopped'` with icon mappings in `activityConfig.ts`.
+
+### Priority-Dependent Behaviour (`frontend/src/services/recurrenceEngine.ts`)
+- **Easy / Low / Medium (Miss-on-Expiry):**
+  - Expired incomplete occurrences become `isMissed: true` with `missedAt` timestamp (removed from active list, `Today's Focus`, and `Upcoming Deadlines`, preserved inside collapsible `Missed History`).
+  - Intermediate missed dates strictly before today are recorded as `Missed` (capped at `MAX_MISSED_BACKFILL = 90` to prevent runaway loops).
+  - Generates the single next scheduled occurrence (`>= today`).
+- **High / Critical (Carry-Forward):**
+  - Keeps the single outstanding occurrence pending/overdue until explicitly completed — never marks `Missed`, never creates duplicate active copies.
+  - Displays overdue age and carry-forward reminder (`"Reminder: incomplete since <date> (<N>d overdue)"`).
+  - Upon completion, computes the next occurrence strictly after `max(scheduledDate, completedLocalDate)` so already-covered dates never produce duplicate overdue obligations.
+
+### Date Rules & Duplicate Prevention
+- Pure local integer calendar math (`addMonthsClamped`) avoids UTC drift and preserves `recurrenceAnchorDate` day-of-month (`Jan 31 → Feb 28/29 → Mar 31 → Apr 30 → May 31`, leap-year `Feb 29 → Feb 28 → Feb 29`, `Dec 31 → Jan 31`).
+- Deterministic occurrence IDs (`occ-${seriesId}-${occurrenceDate}`) guarantee idempotent reconciliation across refreshes, restarts, and multiple runs.
+- Deterministic missed activity IDs (`act-missed-${occurrenceId}`) prevent duplicate activity events.
+- Series control state (`stikin-recurrence-state-v1`) stores `disabled` (stopped series) and `skippedDates` (deleted single occurrences so refresh never resurrects them).
+- Web Locks API (`navigator.locks?.request('stikin-tasks-reconcile', ...)`) coordinates cross-tab reconciliation with seamless fallback when unavailable.
+- Completion toggle (`toggleTaskCompletion`) logs only `task_completed` (avoiding duplicate `task_updated` entries) and immediately reconciles the next occurrence.
+- Edit dialog supports `This occurrence only` vs `This and future occurrences` (history untouched). Delete dialog supports `Delete Occurrence` vs `Stop Series` (history preserved).
+
+### Files Created and Modified
+- **Created:**
+  - `frontend/src/services/recurrenceEngine.ts`
+- **Modified:**
+  - `frontend/src/features/dashboard/types/dashboard.ts`
+  - `frontend/src/features/dashboard/data/activityConfig.ts`
+  - `frontend/src/services/taskSelectors.ts`
+  - `frontend/src/services/taskService.ts`
+  - `frontend/src/services/dashboardService.ts`
+  - `frontend/src/features/tasks/components/TaskFormDialog.tsx`
+  - `frontend/src/features/tasks/components/TaskDetailsDialog.tsx`
+  - `frontend/src/features/tasks/components/DeleteTaskDialog.tsx`
+  - `frontend/src/features/tasks/components/TaskListItem.tsx`
+  - `frontend/src/pages/TasksPage.tsx`
+  - `frontend/src/features/dashboard/components/TodaysFocus.tsx`
+  - `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx`
+  - `frontend/src/pages/DashboardPage.tsx`
+  - `documentation/PROJECT_CONTEXT.md`
+  - `documentation/DEVELOPMENT_ROADMAP.md`
+  - `documentation/IMPLEMENTATION_LOG.md`
+- **Deleted:** None.
+
+### Verification Results
+- **Pure Engine Automated Tests (`scratch/qa-recurrence.mjs` via Node 26 `registerHooks`):** **`46/46` passed, `0` failed** — covering all 7 frequencies, priority classification, `Jan 31`/`Feb 28`/`Feb 29`/`Mar 31`/`Dec→Jan` clamping, Easy/Medium expiry & multi-day backfill, High/Critical carry-forward & completion progression, weekly High completed late, idempotency, stopped series, and skipped deleted dates.
+- **Static & Build Checks:**
+  - `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+  - `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+  - `npm --prefix frontend run build`: **PASS** (exit `0`, Vite `v8.4.4`, `2359` modules, `1.25s`; `dist/index.html` `1.51 kB`, `dist/assets/index-DocQYohZ.css` `45.75 kB`, `dist/assets/index-CaZVOB5k.js` `521.77 kB` — informational >500 kB chunk advisory)
+- **Live Headless Chrome QA (`scratch/qa-recurrence-browser.mjs`, `Chrome/159.0.8154.108`):**
+  - All `8` repeat options & `4` priority options rendered in Create dialog.
+  - Daily Medium (`Go Running`, `-2d`) after 3 refreshes: `2` missed (`2026-12-20`, `2026-12-21`), `1` active (`2026-12-22`), `uniqueIds: true`, `missedActivityCount: 2` (zero duplicates).
+  - Daily High (`Complete assignment`, `-2d`): `assignCount: 1`, `assignIsMissed: false`, `hasCarryForwardReminder: true`; completing it preserved `2026-12-20` as completed and generated `2026-12-23` (`totalAssignCount: 2`).
+  - `editScopePresent: 2`; `deleteRecurringButtons: ["Cancel","Stop Series","Delete Occurrence"]`; `Stop Series` preserved `2` missed records, set `recurrenceEnabled: false`, and logged `series_stopped`.
+  - Dashboard sync: `18` total (`7` completed + `7` pending + `2` overdue + `2` missed), `2 missed tasks in history` link visible, missed tasks excluded from `Today's Focus`.
+  - Activity types present: `deadline_updated`, `note_created`, `series_stopped`, `task_completed`, `task_created`, `task_missed`.
+  - Responsive matrix (`1440×900`, `1280×800`, `1024×768`, `768×1024`, `390×844`, `320×700` × light & dark): all `12` runs `hOverflow: false`, desktop `vOverflow: false`.
+  - Runtime: `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`, `failedRequests: []`.
+- **Screenshots Inspected (Scratch Directory):**
+  - `rec-create-dialog-1440-dark.png`
+  - `rec-tasks-1440-dark-missed.png`
+  - `rec-delete-recurring-1440-dark.png`
+  - `rec-dashboard-1440-light.png`
+  - `rec-activity-1440-light.png`
+  - `rec-tasks-390-light.png`
+  - `rec-tasks-320-dark.png`
+
+### Known Limitations
+- Because this is currently a `localStorage`-only web app with no backend, reconciliation runs automatically when the app opens, loads tasks, or completes/updates tasks — **not** while the browser is completely closed.
+- Multi-day missed backfill is capped at `90` occurrences per reconciliation pass to avoid runaway loops on extreme backdated entries.
+- Multi-tab Web Locks execution was implemented and code-audited; live multi-tab race testing was not executed inside the single-tab headless Chrome harness.
+- Informational Vite bundle advisory: `index-CaZVOB5k.js` is `521.77 kB` minified (`161.49 kB` gzipped).
+- `frontend/src/App.css` remains an unused legacy stylesheet; no `npm test` runner is configured in `frontend/package.json`.
+
+### GitHub & Sprint Status
+- **Pre-Day 8 Milestone:** Implemented & Verified (`PASS`, awaiting review/approval).
+- **Sprint 2 — Day 8:** `Not Started`.
+- **No Git commit or push occurred.**
+
+---
+
+## Development Session — 2026-12-22 (UI Redesign: Custom Date, Time & Dropdown Controls)
+
+### Audit Summary
+- Inspected all `frontend/src/` files via `Select-String`; all native `<select>`, `type="date"`, and `type="time"` controls lived inside `frontend/src/features/tasks/components/TaskFormDialog.tsx` (`Category`, `Priority`, `Repeat`, `Due date`, `Due time`).
+- Zero new npm dependencies added — built on existing `@radix-ui/react-dropdown-menu`, `lucide-react`, Tailwind CSS v4, and `tw-animate-css`.
+
+### Reusable Components Created & Modified
+- **Created `frontend/src/components/ui/custom-select.tsx` (`CustomSelect`):**
+  - Radix `DropdownMenu` radio-group select with trigger matching `Input` height/radius/borders, green focus ring, animated chevron rotation, optional semantic dot/description per option, subtle `bg-primary-subtle` selected row + checkmark, long-label wrapping, `z-[60]` portal layering above `Dialog` (`z-50`), and isolated `Escape` handling (`event.stopPropagation()`).
+- **Created `frontend/src/components/ui/date-picker.tsx` (`DatePicker`):**
+  - Custom 42-day calendar popover using local ISO `YYYY-MM-DD` dates (`isValidIsoDate` / `toLocalIsoDate`, zero UTC drift), month/year navigation arrows, muted out-of-month days, green-ringed Today highlight, solid StikIn green selected date, keyboard arrow-key day navigation, `Today` shortcut, inline clear `X` button + footer `Clear`, mobile-safe width (`w-[min(calc(100vw-1.5rem),18.5rem)]`), and isolated `Escape`.
+- **Created `frontend/src/components/ui/time-picker.tsx` (`TimePicker`):**
+  - Compact 3-part selector (6×2 Hour `1–12` grid, 6×2 Minute `00–55` 5-min grid, `AM`/`PM` segmented toggle) eliminating endless scrolling, live selected-time preview badge, inline clear `X` button + `Clear`/`Done` actions, and exact `HH:MM` 24-hour string output preserving Day 7/recurrence compatibility.
+- **Modified `frontend/src/components/ui/dropdown-menu.tsx`:**
+  - Elevated `DropdownMenuContent` and `DropdownMenuSubContent` z-index from `z-50` to `z-[60]` so portaled menus always layer above `Dialog`.
+- **Modified `frontend/src/features/tasks/components/TaskFormDialog.tsx`:**
+  - Replaced native `Category`, `Priority` (with green/amber/red semantic dots), `Repeat`, `Due date`, and `Due time` controls with `CustomSelect`, `DatePicker`, and `TimePicker`; removed redundant label-row `Clear` buttons; preserved all validation, `aria-*` attributes, recurrence logic, and `EditScope` radios.
+
+### Defect Caught & Fixed During Verification
+- ESLint `react-hooks/set-state-in-effect` flagged `setState` inside `useEffect` in `date-picker.tsx` and `time-picker.tsx` when syncing state on open → moved initialization cleanly into each component's `handleOpenChange(nextOpen)` handler.
+
+### Files Created and Modified
+- **Created:**
+  - `frontend/src/components/ui/custom-select.tsx`
+  - `frontend/src/components/ui/date-picker.tsx`
+  - `frontend/src/components/ui/time-picker.tsx`
+- **Modified:**
+  - `frontend/src/components/ui/dropdown-menu.tsx`
+  - `frontend/src/features/tasks/components/TaskFormDialog.tsx`
+  - `documentation/IMPLEMENTATION_LOG.md`
+- **Deleted:** None.
+
+### Verification Results
+- **Pre-fix note:** Live Chrome script ran immediately before the `handleOpenChange` refactor; re-verified static checks (`format:check`, `lint`, `build`) immediately after the refactor.
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2368` modules, `3.04s`; `dist/index.html` `1.51 kB`, `dist/assets/index-BcNy3pdk.css` `51.10 kB`, `dist/assets/index-zHYHpkvB.js` `560.26 kB` — informational >500 kB chunk advisory)
+- **Live Headless Chrome QA (`scratch/qa-pickers.mjs`):**
+  - `escIsolation`: `dialogAfterPriorityEsc: true`, `dialogAfterDateEsc: true`, `dialogAfterTimeEsc: true` (pressing `Escape` closes only the popover, not `TaskFormDialog`).
+  - `datePicker`: `nextMonthText: "January 2027"`, `dateAfterToday: "Dec 22, 2026"`, `dateAfterClear: "Select date"`, `dateSelected: "Dec 25, 2026"`.
+  - `timePicker`: `timeSelected: "4:15 PM"`.
+  - `savedTask`: `{ title: "Redesigned Controls Check", priority: "high", recurrenceFrequency: "weekly", dueDate: "2026-12-25", dueTime: "4:15 PM" }`.
+  - `mobileTimeOverflow`: `false` at `390×844`.
+  - Runtime: `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`.
+- **Screenshots Inspected (Scratch Directory):**
+  - `pick-priority-dropdown-dark.png`
+  - `pick-repeat-dropdown-dark.png`
+  - `pick-date-calendar-dark.png`
+  - `pick-time-popover-dark.png`
+  - `pick-date-calendar-light.png`
+  - `pick-time-mobile-390-light.png`
+
+### Remaining Limitations & Notes
+- `TimePicker` quick grid uses 5-minute increments (`00–55`); existing arbitrary minutes (e.g., `2:47 PM`) are preserved untouched in the preview/value until a minute button is clicked.
+- `CustomSelect` uses `max-h-64` (`256px`), so the 8th option (`Yearly`) in `Repeat` scrolls slightly inside the dropdown (non-blocking, smooth scrollbar).
+- `DEVELOPMENT_ROADMAP.md` and `PROJECT_CONTEXT.md` were not modified because no roadmap schedule or approved architecture changed.
+- **No Git commit or push occurred.**
+
+---
+
+## Development Session — 2026-12-22 (UI Refinement: Simplified Categories, Month/Year DatePicker & Collapsible Description)
+
+### Changes Implemented
+1. **Simplified built-in task categories (`frontend/src/features/dashboard/types/dashboard.ts`):**
+   - Reduced `TASK_CATEGORIES` to the 4 built-in values: `['Personal', 'Study', 'Health', 'Work']` with `DEFAULT_TASK_CATEGORY = 'Personal'` preselected on every new task.
+   - Kept `TaskRecord.category` typed as `string` so legacy categories (`Development`, `Planning`, `Design`, `Backend`, `Documentation`, `Setup`, etc.) remain intact and future Settings-managed custom categories slot in without schema changes.
+   - In `TaskFormDialog.tsx`, editing a task with a legacy category prepends `{ value: cat, label: `${cat} (legacy)` }` so existing task data is never lost or overwritten.
+2. **Direct Month & Year selectors in `DatePicker` (`frontend/src/components/ui/date-picker.tsx`):**
+   - Replaced static month/year header text with interactive **`Dec ▾`** and **`2026 ▾`** toggle buttons flanking the `<` / `>` arrows.
+   - Clicking **Month** opens a compact inline 3×4 `Jan`–`Dec` grid (`<` / `>` step ±1 year). Selecting a month immediately updates the calendar and returns to the day grid.
+   - Clicking **Year** opens a compact inline 3×4 12-year grid (`2022–2033`, `<` / `>` step ±12 years). Selecting a year immediately updates the calendar and returns to the day grid.
+   - Preserved `Today` highlight, StikIn green selected date, `Today` / `Clear` / `Back to dates` controls, arrow-key navigation, local ISO `YYYY-MM-DD` storage, and `Escape` isolation.
+3. **Collapsible optional description & cleaner form hierarchy (`frontend/src/features/tasks/components/TaskFormDialog.tsx`):**
+   - Reordered form fields: `1. Title` → `2. Category (default Personal) & Priority` → `3. Repeat` → `4. Due date & Due time` → `5. Today's Focus` → `6. Optional Description (collapsible)` (plus edit-scope radios when editing a recurring task).
+   - Default state on **Create**: collapsed, showing `+ Add description` (`aria-expanded="false"`, `aria-controls="task-description-panel"`).
+   - Default state on **Edit** with existing description: **automatically expanded** so existing text is immediately visible and editable.
+   - Collapsing never clears entered text; when collapsed with text present, button displays `Show description` alongside a subtle `Saved` pill, and submitting still saves the description.
+   - Subtle CSS `grid-rows-[0fr]` ↔ `grid-rows-[1fr]` transition (`motion-reduce:transition-none`) with `-m-1 p-1` inner wrapper so textarea focus rings never clip.
+
+### Files Modified
+- `frontend/src/features/dashboard/types/dashboard.ts`
+- `frontend/src/components/ui/date-picker.tsx`
+- `frontend/src/features/tasks/components/TaskFormDialog.tsx`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2368` modules, `1.34s`; `dist/index.html` `1.51 kB`, `dist/assets/index-BFGWLUV4.css` `51.49 kB`, `dist/assets/index-DrEZnsyX.js` `564.73 kB` — informational >500 kB chunk advisory)
+- **Live Headless Chrome QA (`scratch/qa-form-polish.mjs`):**
+  - Categories: `defaultCategory: "Personal"`, `catOptions: ["Personal","Study","Health","Work"]`, `legacyCategoryShown: "Development (legacy)"`.
+  - `DatePicker`: jumped directly to `July 2030`, picked `Jul 15, 2030` (`2030-07-15`), `Next month` → `August 2030`, `Previous month` → `July 2030`, `mobileOverflow: false` at `390×844`.
+  - Description: initially collapsed (`"false"`), expanded, typed `"Bring previous lab report"`, collapsed (`btnText: "Show description"`, `hasSavedBadge: true`, `valuePreserved: "Bring previous lab report"`), persisted after submit & refresh, auto-expanded (`"true"`) on Edit.
+  - Runtime: `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`.
+- **Screenshots Inspected (Scratch Directory):**
+  - `pf-create-collapsed-dark.png`
+  - `pf-date-months-dark.png`
+  - `pf-date-years-dark.png`
+  - `pf-create-expanded-dark.png`
+  - `pf-date-years-mobile-light.png`
+
+### Remaining Limitations
+- No category filter UI exists yet (scheduled for Sprint 2 — Day 9); when added, it can merge `TASK_CATEGORIES` with any legacy/custom categories present on tasks.
+- Recurrence engine logic was not modified (`46/46` suite from the prior milestone remains untouched); no backend or custom category Settings screen added.
+- **No Git commit or push occurred.**
+
+---
+
+## Development Session — 2026-12-22 (UI Refinement: Compact DatePicker & Viewport-Aware Positioning)
+
+### Changes Implemented (`frontend/src/components/ui/date-picker.tsx`)
+1. **Reduced overall calendar size (compact, comfortable targets):**
+   - Popover width reduced from `19rem` (`304px`) to `16.5rem` (`264px`), mobile-clamped via `w-[min(calc(100vw-1.5rem),16.5rem)]`.
+   - Padding tightened (`p-3 → p-2.5`), header spacing tightened (`mb-2.5 → mb-1.5`), nav arrows `size-8 → size-7`, month/year buttons `h-8 px-2 text-sm → h-7 px-1.5 text-xs`, weekday labels `text-[11px] → text-[10px]`, day cells `h-9 → h-8`, footer `mt-2.5 pt-2.5 → mt-1.5 pt-1.5` with `h-7` buttons.
+2. **Fixed month/year view positioning & eliminated vertical jumping:**
+   - Enabled explicit Radix Popper collision handling on `DropdownMenuPrimitive.Content`: `side="bottom"`, `align="start"`, `sideOffset={4}`, `collisionPadding={12}`, `avoidCollisions`, `sticky="always"`, `updatePositionStrategy="always"`, and `max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto`.
+   - Wrapped the `days`, `months`, and `years` views inside a consistent `min-h-[218px]` body so switching between Days (`320px`), Months (`315px`), and Years (`315px`) stays anchored within `5px` with zero jumping or extra nested popovers dropping off-screen.
+3. **Preserved all existing functionality:** Local ISO `YYYY-MM-DD` storage, timezone handling, Today/selected highlights, arrow-key navigation, `Today`/`Clear`/`Back to dates`, `Escape` isolation, themes, and recurrence calculations are untouched.
+
+### Files Modified
+- `frontend/src/components/ui/date-picker.tsx`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2368` modules, `1.18s`; `dist/index.html` `1.51 kB`, `dist/assets/index-pnGg1d0o.css` `51.77 kB`, `dist/assets/index-BMNk2TPV.js` `565.01 kB` — informational >500 kB chunk advisory)
+- **Live Headless Chrome QA (`scratch/qa-datepicker-pos.mjs`):**
+  - **Short laptop (`1280×720`, dark, trigger near bottom):** Days (`side: "top"`, `264×320`, `top: 111`, `bottom: 431`, `inViewport: true`), Months (`side: "top"`, `264×315`, `top: 116`, `bottom: 431`, `inViewport: true`), Years (`side: "top"`, `264×315`, `top: 116`, `bottom: 431`, `inViewport: true`).
+  - **Near top (`1440×900`, light):** Days (`side: "bottom"`, `top: 135`, `bottom: 455`, `inViewport: true`), Years (`side: "bottom"`, `top: 135`, `bottom: 450`, `inViewport: true`).
+  - **Mobile (`390×844`, dark):** Days (`side: "top"`, `264×320`, `inViewport: true`), Months (`side: "top"`, `264×315`, `inViewport: true`).
+  - Runtime: `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`.
+- **Screenshots Inspected (Scratch Directory):**
+  - `dp-1280-bottom-days-dark.png`
+  - `dp-1280-bottom-months-dark.png`
+  - `dp-1280-bottom-years-dark.png`
+  - `dp-1440-top-days-light.png`
+  - `dp-1440-top-years-light.png`
+  - `dp-390-mobile-days-dark.png`
+
+### Git Status
+- **No Git commit or push occurred.**
+
+---
+
+## Development Session — 2026-12-22 (Branding Update: Official StikIn Logo & Favicon)
+
+### Completed Work
+- **Recreated approved central logo as master SVG (`frontend/public/favicon.svg`):**
+  - Replaced the legacy purple Vite lightning SVG with the approved StikIn brand mark: black rounded-square squircle (`#070807`–`#111311`, `#252925` border), `-11°` tilted vibrant green sticky note (`#119C44`–`#22D361`), lower-left corner fold with lighter flap and dark-green cast shadow, and bold white checkmark extending past the top-right edge with subtle dark-green shadow.
+- **Generated complete square PNG & ICO icon matrix from master SVG (via headless Chrome canvas + Node PNG-in-ICO packer, zero new npm deps):**
+  - `frontend/public/icons/icon-16x16.png` (`795 B`)
+  - `frontend/public/icons/icon-32x32.png` (`1,936 B`)
+  - `frontend/public/icons/icon-48x48.png` (`3,301 B`)
+  - `frontend/public/icons/icon-64x64.png` (`5,110 B`)
+  - `frontend/public/icons/icon-128x128.png` (`14,493 B`)
+  - `frontend/public/icons/icon-192x192.png` (`26,720 B`)
+  - `frontend/public/icons/icon-256x256.png` (`41,329 B`)
+  - `frontend/public/icons/icon-512x512.png` (`129,600 B`)
+  - `frontend/public/apple-touch-icon.png` (`180×180`, `24,016 B`)
+  - `frontend/public/favicon.ico` (multi-res `16`/`32`/`48`, `6,086 B`)
+- **Created PWA manifest (`frontend/public/site.webmanifest`):**
+  - Declares `StikIn — Your Productivity Space`, `short_name: "StikIn"`, `theme_color: "#22C55E"`, `background_color: "#090909"`, `display: "standalone"`, and valid icon entries (`48`, `64`, `128`, `192`, `256`, `512`).
+- **Updated `frontend/index.html`:**
+  - Linked `favicon.ico`, `favicon.svg`, `icon-32x32.png`, `icon-16x16.png`, `apple-touch-icon.png`, `site.webmanifest`, and `<meta name="theme-color" content="#090909" />`.
+- **Updated application sidebar logo (`frontend/src/components/navigation/SidebarContent.tsx`):**
+  - Replaced generic Lucide `StickyNote` green square with `<img src="/favicon.svg" alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg object-contain" />` (reused automatically by both desktop `Sidebar` and mobile `MobileNavigation` drawer).
+
+### Verification Results
+- **Asset visual check (`read_file`):** Inspected `icon-512x512.png`, `icon-128x128.png`, `icon-32x32.png`, and `icon-16x16.png`; transparent exterior corners, clean fold, and unmistakable silhouette confirmed.
+- **Static & build checks:**
+  - `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+  - `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+  - `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2368` modules, `1.41s`; `dist/index.html` `1.92 kB`, `dist/assets/index-B3NaOJNQ.css` `52.06 kB`, `dist/assets/index-DpqWybrX.js` `564.94 kB` — informational >500 kB chunk advisory)
+- **Live Headless Chrome QA (`scratch/qa-branding.mjs`):**
+  - All `10` linked favicon/manifest/icon URLs returned HTTP `200` with valid content types & byte sizes.
+  - `sidebarLogo`: `complete: true`, `naturalW: 512`, `naturalH: 512`, `renderedW: 36`, `renderedH: 36`.
+  - Runtime: `consoleErrors: []`, `exceptions: []`, `failedRequests: []`.
+- **Screenshots Inspected (Scratch Directory):**
+  - `brand-dashboard-1440-dark.png`
+  - `brand-dashboard-1440-light.png`
+  - `brand-mobile-drawer-390-dark.png`
+
+### Remaining References / Notes
+- Login/registration screens, loading screen, and Electron desktop icon configuration do not exist yet (planned for future sprints).
+- Legacy unused starter files remain untouched: `frontend/public/icons.svg`, `frontend/src/assets/vite.svg`, and `frontend/src/App.css`.
+- `DEVELOPMENT_ROADMAP.md` was not modified (no schedule change).
+- **No Git commit or push occurred.**
+
+---
+
+## Development Session — 2026-12-22 (Pre-Day 8 Bug Fixes: Today's Focus Filtering & Dashboard Task Completion)
+
+### Root Causes Identified
+1. **BUG 1 — Tomorrow's, yesterday's, and undated tasks leaked into `Today's Focus`:**
+   - In `frontend/src/services/taskSelectors.ts` (`selectTodaysFocus`), the filter used:
+     `!task.isMissed && (task.isTodayFocus || task.dueDate === todayIso)`
+   - Any task flagged `isTodayFocus: true` bypassed the `dueDate === todayIso` check, allowing tomorrow's, yesterday's/overdue (e.g., seeded `task-03`), and undated tasks to appear in `Today's Focus`.
+2. **BUG 2 — Completion circles in `Today's Focus` were non-interactive icons:**
+   - `frontend/src/features/dashboard/components/TodaysFocus.tsx` rendered a decorative Lucide `<StatusIcon>` without a `<button>` wrapper, and `DashboardPage.tsx` passed no completion handler.
+
+### Fixes Implemented
+- **Strict local-date filtering (`frontend/src/services/taskSelectors.ts`):**
+  - Updated `selectTodaysFocus` to `!task.isMissed && isValidIsoDate(task.dueDate) && task.dueDate === todayIso` using local calendar ISO math (`toLocalIsoDate`, zero UTC drift).
+  - Kept overdue tasks separate (still counted in `Overdue Tasks` stat and listed in `Upcoming Deadlines`), sorted `pending → completed`, then priority, then `dueTime`.
+- **Shared completion toggle on Dashboard (`TodaysFocus.tsx` + `DashboardPage.tsx`):**
+  - Reused the **exact same mutation** as `My Tasks`: `taskService.toggleTaskCompletion(task.id)` (no duplicate state or dashboard-only handler).
+  - Converted the completion circle inside `TodaysFocus.tsx` into an accessible `<button type="button">` with `aria-label` (`"Complete <title>"` / `"Mark <title> as pending"`), `aria-pressed={isCompleted}`, `e.stopPropagation()`, hover highlight, and green `focus-visible` ring.
+  - Because both Dashboard and My Tasks subscribe to `taskService` via `useSyncExternalStore` (`useDashboardOverview` / `useTasks`), toggling on Dashboard immediately updates Today's Focus, Dashboard statistics, Upcoming Deadlines badge, My Tasks, Activity (`task_completed`, no duplicates), and persists across refreshes.
+
+### Files Modified
+- `frontend/src/services/taskSelectors.ts`
+- `frontend/src/features/dashboard/components/TodaysFocus.tsx`
+- `frontend/src/pages/DashboardPage.tsx`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Verification Results
+- **Automated / static checks:**
+  - `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+  - `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+  - `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2368` modules, `1.22s`; `dist/index.html` `1.92 kB`, `dist/assets/index-fIX757zg.css` `52.06 kB`, `dist/assets/index-DS9jIEYB.js` `565.40 kB` — informational >500 kB chunk advisory)
+  - `node ...\qa-recurrence.mjs`: **`46/46` passed, `0` failed**
+  - Local midnight selector test (`2026-12-23 00:05` local time / `2026-12-22 18:35 UTC`): returned strictly `["a"]`.
+- **Live Headless Chrome Regression QA (`scratch/qa-focus-bugs.mjs`):**
+  - Filtering matrix (`Task A–F`): `showsA: true`, `hidesB: true` (tomorrow+focus), `hidesC: true` (yesterday+focus), `showsD: true` (today+time), `showsE: true` (today+completed), `hidesF: true` (no due date+focus). Overdue stat remained `01`, Upcoming Deadlines badge `4`.
+  - Click completion (`Task A`): stats `06/01/04/01 → 06/02/03/01`, `aria-pressed: "true"`, Upcoming Deadlines badge `4 → 3`.
+  - Keyboard `Enter` completion (`Task D`): stats `06/03/02/01`.
+  - My Tasks sync & refresh persistence: `tasksCompletedIds: ["ta","td","te"]`, persisted `06/03/02/01`.
+  - Activity check: `4` `task_completed` events (`2` seeded + `2` new, zero duplicates).
+  - Reopen/undo (`Task A` light theme): stats `06/02/03/01`, persisted after refresh.
+  - Empty `Today's Focus` state: `true` (only tomorrow/yesterday tasks present → `"No focus tasks for today"`).
+  - Mobile `390×844` light: only the 3 seeded today tasks shown, `mobileOverflow: false`.
+  - Runtime: `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`.
+- **Screenshots Inspected (Scratch Directory):**
+  - `focus-1440-dark-before.png`
+  - `focus-1440-dark-after-complete.png`
+  - `focus-1440-light-reopened.png`
+  - `focus-390-light.png`
+
+### Remaining Limitations / Notes
+- Note for future Day 8–9 UX: a user who checks `"Mark for Today's Focus"` on a task scheduled for tomorrow will still have `isTodayFocus: true` saved on the task record, while `Today's Focus` strictly displays only tasks due **today** (if desired later, the form checkbox label/behavior can be aligned further).
+- **No Git commit or push occurred.** Day 8 has not been started.
+
+---
+
+## Development Session — 2026-12-22 (Pre-Day 8 UX: Open Create Task Dialog Directly from Dashboard)
+
+### Completed Work
+- **`QuickActions.tsx` & `WelcomeSection.tsx`:** Added optional `onCreateTask` and `createButtonRef` props. On the Dashboard, `Create Task` now renders as a `<button type="button">` opening the dialog in place with tooltip `"Create a new task right from the Dashboard"`. `Create Note` (`/notes`) and `View Calendar` (`/calendar`) navigation remain unchanged.
+- **`DashboardPage.tsx`:** Reused the **existing** `TaskFormDialog` (`mode="create"`) directly inside Dashboard state (`createOpen`, `createButtonRef`, `onCloseAutoFocus` focus return). Wired submission to the shared `taskService.createTask()` mutation so `useDashboardOverview()` updates Dashboard stats, `Today's Focus`, `Upcoming Deadlines` badge, `Activity`, and `My Tasks` immediately without leaving `/` or `/dashboard`.
+- **`TaskFormDialog.tsx`:** Added double-submit protection (`submittingRef` + disabled Submit/Cancel buttons during submit, reset on error or reopen) so rapid repeated clicks cannot create duplicate tasks.
+
+### Files Modified
+- `frontend/src/features/dashboard/components/QuickActions.tsx`
+- `frontend/src/features/dashboard/components/WelcomeSection.tsx`
+- `frontend/src/features/tasks/components/TaskFormDialog.tsx`
+- `frontend/src/pages/DashboardPage.tsx`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2368` modules, `1.22s`; `dist/index.html` `1.92 kB`, `dist/assets/index-fIX757zg.css` `52.06 kB`, `dist/assets/index-NAK9FrPM.js` `566.07 kB` — informational >500 kB chunk advisory)
+- **Live Headless Chrome QA (`scratch/qa-dash-create.mjs`):**
+  - Keyboard `Enter` on Dashboard `Create Task` opened dialog (`dialogOpen: true`, `pathname: "/"`, `defaultCategory: "Personal"`).
+  - Empty submit kept dialog open with validation error (`"Task title is required and cannot be blank."`).
+  - `Escape` closed dialog and returned focus to `"Create Task"`.
+  - Submitting `"Quick Dashboard Task"` due Today with rapid double-click created **`1`** record (`matchesCount: 1`, `totalTasks: 13`, `pathname: "/"`, `dialogClosed: true`), updated stats to `["13","06","05","02"]`, appeared in `Today's Focus`, bumped `Upcoming Deadlines` badge to `7`, and logged `task_created`.
+  - Persisted after refresh (`persistedOnDash: true`) and appeared in `/tasks` (`visibleInMyTasks: true`).
+  - Other quick actions preserved (`notesPath: "/notes"`, `calendarPath: "/calendar"`).
+  - Mobile `390×844` light dialog fit cleanly (`mobileOverflow: false`).
+  - Runtime: `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`.
+- **Screenshots Inspected (Scratch Directory):**
+  - `dc-dialog-open-1440-dark.png`
+  - `dc-after-create-1440-dark.png`
+  - `dc-mobile-390-light.png`
+
+### Remaining Issues / Git Status
+- Informational Vite chunk advisory (`index-NAK9FrPM.js` `566.07 kB` minified / `173.94 kB` gzipped).
+- **No Git commit or push occurred.** Day 8 has not been started.
+
+
+---
+
+## Development Session — 2026-12-22 (Sprint 2 — Day 8: Task Metadata Implementation)
+
+### Current Sprint and Day
+Sprint 2 — Day 8 (Task Metadata Implementation) — **Completed**
+
+### Completed Work
+- **Task Priority (4 built-in levels: `Low`, `Medium`, `High`, `Critical`):**
+  - Updated `PRIORITY_OPTIONS` in `dashboard.ts` to `low`, `medium`, `high`, `critical` while preserving `'easy'` in the `TaskPriority` union as a legacy backwards-compatible alias.
+  - Added a solid high-emphasis `critical` variant to `badge.tsx` (`bg-destructive text-destructive-foreground font-semibold`) so all 4 priority levels are visually distinct in both light (`rgb(185, 28, 28)` / `#fff`, ~6.47:1 contrast) and dark (`rgb(248, 113, 113)` / `rgb(69, 10, 10)`, ~6.02:1 contrast) themes.
+  - Centralized priority badge variants, labels, dot styles (distinct ring halo on `critical`), and accessible descriptions in `frontend/src/features/tasks/data/taskMetadata.ts`, removing duplicate maps across `TaskListItem`, `TaskDetailsDialog`, `TaskFormDialog`, `TodaysFocus`, and `UpcomingDeadlines`.
+  - Kept `'easy'` editable as `Easy (legacy)` in `TaskFormDialog` and preserved `Low`/`Easy`/`Medium` miss-on-expiry vs `High`/`Critical` carry-forward rules in `recurrenceEngine.ts`.
+- **Categories (verified existing simplification):**
+  - Confirmed built-in 4 only (`Personal`, `Study`, `Health`, `Work`), `Personal` default on create, and legacy category preservation (`<cat> (legacy)`). No custom category Settings screen added.
+- **Multiple Task Tags (`tags?: string[]`):**
+  - Added `PRESET_TASK_TAGS` (`Focus`, `Urgent`, `Review`, `Quick Win`, `Deep Work`, `Meeting`) and `tags?: string[]` across `TaskRecord`, `CreateTaskInput`, `UpdateTaskInput`, and `DashboardTask`.
+  - Added `normalizeTags`, `tagsEqual`, `getAvailableTags`, and `hasValidTags` validation in `taskService.ts`; wired tag persistence into `loadRawTasks`, `createTask`, and `updateTask` (including `didChange` check, `onlyCompletionChanged` check, and `scope === 'series'` propagation to active future occurrences without rewriting history).
+  - Forwarded `tags` in `recurrenceEngine.ts` (`makeOccurrenceRecord`) and `taskSelectors.ts` (`toDashboardTask`), and seeded subtle representative tags on 4 sample tasks in `dashboardMockData.ts`.
+  - Created reusable `frontend/src/features/tasks/components/TaskTagsInput.tsx`: preset + existing tag quick-add chips, custom tag input (`Enter` / `,` adds without submitting the dialog), inline case-insensitive duplicate prevention error, max-length validation (24 chars), and accessible removable chips (`aria-label="Remove tag <name>"`).
+  - Integrated tag display cleanly across `TaskListItem` (up to 3 pills + `+N`), `TaskDetailsDialog` (all tags or `No tags`), and `TodaysFocus` (up to 2 compact pills + `+N`, keeping desktop one-viewport card clean and unclipped).
+- **Future Elasticsearch Architecture Decision Documented:**
+  - Updated `documentation/PROJECT_CONTEXT.md` (Architecture, Confirmed Future Stack Decisions, Database/Search section, and Change Log) to document the approved future **Elasticsearch** integration behind Spring Boot and a modular frontend search service for task/sticky-note search, indexing, filtering, and advanced queries. **No Elasticsearch package or backend infrastructure was installed during Day 8.**
+- **Roadmap Cleanup:**
+  - Removed a duplicate `Day 8` placeholder row in `documentation/DEVELOPMENT_ROADMAP.md` and marked Sprint 2 — Day 8 `Completed` (`3 / 5 days` in Sprint 2, `8 / 30` overall).
+
+### Files Created or Modified
+- Created `frontend/src/features/tasks/data/taskMetadata.ts`
+- Created `frontend/src/features/tasks/components/TaskTagsInput.tsx`
+- Modified `frontend/src/components/ui/badge.tsx`
+- Modified `frontend/src/features/dashboard/types/dashboard.ts`
+- Modified `frontend/src/features/dashboard/data/dashboardMockData.ts`
+- Modified `frontend/src/features/dashboard/components/TodaysFocus.tsx`
+- Modified `frontend/src/features/dashboard/components/UpcomingDeadlines.tsx`
+- Modified `frontend/src/features/tasks/components/TaskFormDialog.tsx`
+- Modified `frontend/src/features/tasks/components/TaskDetailsDialog.tsx`
+- Modified `frontend/src/features/tasks/components/TaskListItem.tsx`
+- Modified `frontend/src/pages/TasksPage.tsx`
+- Modified `frontend/src/services/recurrenceEngine.ts`
+- Modified `frontend/src/services/taskSelectors.ts`
+- Modified `frontend/src/services/taskService.ts`
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Dependencies and Configuration Changes
+- No packages installed, removed, or upgraded.
+- No `DatePicker` or `TimePicker` redesigns (existing controls preserved).
+- No Git commit or push performed (Sprint 2 checkpoint occurs at end of Sprint 2).
+
+### Testing and Build Results
+- `npm --prefix frontend run format`: **PASS** (exit `0`)
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2370` modules, `1.23s`; `dist/index.html` `1.92 kB`, `dist/assets/index-B32qKnez.css` `53.32 kB`, `dist/assets/index-BNB0rug6.js` `571.60 kB` — informational >500 kB chunk advisory)
+- `node ...\scratch\qa-recurrence.mjs`: **`46/46` passed, `0` failed**
+- Live Headless Chrome QA (`scratch/qa-day8.mjs`): **PASS** (`7/7` checks passed, `0` console errors, `0` warnings, `0` uncaught exceptions):
+  - Priority options exactly `["Low","Medium","High","Critical"]`, `Personal` default, `Medium` default priority.
+  - All 4 priority badges visually distinct in dark (`Critical` `rgb(248, 113, 113)` / `rgb(69, 10, 10)` vs tinted `High`/`Medium`/`Low`) and light (`Critical` `rgb(185, 28, 28)` / `rgb(255, 255, 255)`).
+  - Adding preset & custom tags, `Enter` in tag input does not submit dialog, case-insensitive duplicate prevention (`"urgent"` rejected when `"Urgent"` present), removing tag, `+1` overflow pill in `My Tasks` & `Today's Focus`, full tags in `TaskDetailsDialog`.
+  - Edit tags + refresh persistence verified.
+  - Legacy `'easy'` priority (`Easy (legacy)`) and legacy category (`LegacyCat (legacy)`) preserved cleanly without breaking UI.
+  - Recurring `Low`-priority rollover preserved `tags: ["Focus"]` on new active occurrence after marking expired occurrence `Missed`.
+  - Responsive checks passed with zero overflow at `1440×900`, `1024×768` (desktop one-screen), `390×844`, and `320×700` in light and dark themes.
+- **Screenshots Inspected (Scratch Directory):**
+  - `day8-form-dark.png`
+  - `day8-tasks-dark-1440.png`
+  - `day8-tasks-light-1440.png`
+  - `day8-details-dark-1440.png`
+  - `day8-dashboard-dark-1440.png`
+  - `day8-dashboard-light-1440.png`
+  - `day8-tasks-light-390.png`
+
+### Issues and Pending Work
+- Minor Vite chunk advisory (`index-BNB0rug6.js` `571.60 kB` minified / `175.28 kB` gzipped) — informational only.
+- Existing note: checking `"Mark for Today's Focus"` on a task scheduled for tomorrow still saves `isTodayFocus: true`, while `Today's Focus` strictly displays only tasks due today (unchanged from Pre-Day 8 fix).
+- Custom category/tag management in Settings is intentionally deferred to a future phase.
+
+### Next Task
+**Sprint 2 — Day 9** (awaiting Day 9 specification; keep any frontend search/filtering behind a modular search service ready for future Spring Boot + Elasticsearch integration).
+
+### Current Project Status
+- **Sprint:** Sprint 2 (`In Progress`, `3 / 5 days`)
+- **Day:** Day 8 (`Completed`)
+- **Overall progress:** `8 / 30` working days completed
+- **Next milestone:** `Sprint 2 — Day 9` (end-of-Sprint-2 GitHub commit/push after Days 6–10 + full sprint QA)
+
+
+---
+
+## Development Session — 2026-12-22 (Sprint 2 — Day 9: Advanced Task Search, Filtering, Sorting & Grouping)
+
+### Current Sprint and Day
+Sprint 2 — Day 9 (Advanced Task Search, Filtering, Sorting & Grouping) — **Completed**
+
+### Completed Work
+- **Modular, Elasticsearch-Ready Search Service (`frontend/src/services/taskSearchService.ts`):**
+  - Defined search-engine-agnostic contracts (`SearchEntityType = 'task' | 'note'`, `TaskSearchQuery`, `TaskFilterCriteria`, `TaskSearchResult`, `SyncSearchAdapter`, and future `AsyncSearchAdapter`) designed to map 1:1 to Spring Boot + **Elasticsearch** (`bool.must` multi-field query + `bool.filter` `terms`/`range` + `sort` + aggregations).
+  - Implemented pure, non-mutating `localTaskSearchAdapter` (`name: 'local-mock'`):
+    - **Search:** Multi-token, case-insensitive, partial-word matching across `title`, `description`, `category`, `tags`, and `priority` (both raw key like `'easy'`/`'low'` and human label).
+    - **Filtering:** Faceted OR-within / AND-across filtering for **Status** (`pending`, `overdue`, `completed`, `missed`), **Priority** (`low`, `medium`, `high`, `critical`, plus legacy `easy` when present), **Category** (4 built-in + any legacy categories present on current tasks), **Tags** (case-insensitive multi-select), and **Due Date** (`all`, `overdue`, `today`, `tomorrow`, `week`, `noDueDate`, and `specific` date via existing `DatePicker`). `Overdue` is derived dynamically via `resolveTaskStatus`.
+    - **Sorting:** Deterministic non-mutating sort by `createdAt`, `dueDate`, `priority`, and alphabetical `title`, with `asc`/`desc` ordering, missing dates/timestamps sorted last, and deterministic tie-breaker chain (`dueDate → priority → title → id`).
+    - **Grouping:** All 5 modes (`none`, `status`, `priority`, `category`, `dueDate`) preserving intra-group sort order, built-in category ordering followed alphabetically by legacy categories.
+  - Zero Elasticsearch packages or backend infrastructure installed.
+- **Debounce Hook (`frontend/src/hooks/useDebouncedValue.ts`):**
+  - Lightweight 180ms debounce hook; clearing search bypasses debounce immediately for instant reset.
+- **Compact, Accessible Toolbar (`frontend/src/features/tasks/components/TaskToolbar.tsx`):**
+  - Search input with clear `×` button (`aria-label="Clear search"`), compact `Filters` toggle button with active count badge, `Sort` `CustomSelect` + ascending/descending toggle button, and `Group` `CustomSelect`.
+  - Smooth collapsible two-column filter panel (collapsed by default to avoid clutter) containing toggle chip fieldsets for Status, Priority, Category (with legacy badges), Due Date (revealing `DatePicker` when `Specific date` is chosen), and Tags, plus `Clear filters` and `Done`.
+  - Active filter chips row with per-chip remove buttons, `Clear all`, and live match count summary.
+- **`TasksPage.tsx` Integration:**
+  - Wired `taskSearchService.adapter.execute()` into `TasksPage` while reusing `taskService` as the single source of truth (zero task duplication or mutation).
+  - Implemented collapsible task groups with tone dot indicators, count badges, `aria-expanded`, and `aria-controls`.
+  - Preserved `Missed History` cleanly: collapsed by default when unfiltered; auto-expands when search/filters match missed occurrences; displays missed tasks inline (without duplicating the bottom card) when filtering explicitly by `Status: Missed` or grouping `By status`.
+  - Added distinct empty states for empty workspace (`Create Task`) vs zero search/filter matches (`Clear search & filters`).
+  - Preserved Day 6/7/8 CRUD, focus restoration, recurring series edit/delete dialogs, and desktop one-screen internal scrolling.
+
+### Files Created or Modified
+- Created `frontend/src/services/taskSearchService.ts`
+- Created `frontend/src/hooks/useDebouncedValue.ts`
+- Created `frontend/src/features/tasks/components/TaskToolbar.tsx`
+- Modified `frontend/src/pages/TasksPage.tsx`
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Dependencies and Configuration Changes
+- No packages installed, removed, or upgraded.
+- No Git commit or push performed (end-of-Sprint-2 checkpoint only).
+
+### Testing and Build Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings; caught and fixed one `no-useless-assignment` in `sortTasks`)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2373` modules, `1.18s`; `dist/index.html` `1.92 kB`, `dist/assets/index-DL7_yS6E.css` `54.85 kB`, `dist/assets/index-C-CvBmtE.js` `592.34 kB` — informational >500 kB chunk advisory)
+- `node ...\scratch\qa-search-unit.mjs`: **`43/43` passed, `0` failed** (title/description/category/tag/priority/legacy search, multi-token cross-field search, all filter facets + multi-facet AND/OR, overdue derivation excluding completed past & missed, all 4 sorts asc/desc + tie-break determinism, all 5 grouping modes, legacy option collection, end-to-end query, strict immutability check)
+- `node ...\scratch\qa-recurrence.mjs`: **`46/46` passed, `0` failed**
+- Live Headless Chrome QA (`scratch/qa-day9.mjs`): **PASS (`8/8` checks, `0` console errors, `0` warnings, `0` uncaught exceptions)**:
+  - Default active list (5) with `Missed History` collapsed (1).
+  - Description (`"inverted"`), tag (`"quick"`), missed auto-expand (`"journal"`), empty state (`"xyznonexistent"`), and `Clear search & filters`.
+  - Simultaneous multi-facet filtering (`Critical` + `High` + `Work` + `Urgent` → 2, narrowing with `Overdue` → 1), legacy filter chips (`LegacyHome (legacy)`, `Easy (legacy)`), inline `Missed` filter (no duplicate bottom card), `Clear filters`, and `Clear all`.
+  - Deterministic sorting (`Title` asc/desc, `Priority` desc).
+  - Grouping (`Status` incl. collapsible `Pending` group & inline `Missed`, `Category` incl. `LEGACYHOME`, `Due date`).
+  - CRUD completion while filtered synced immediately to Dashboard (`Overdue` dropped to `00`) with zero record mutation.
+  - Zero horizontal overflow at `1440×900`, `1024×768`, `768×1024`, `390×844` (including open Filters panel), and `320×700` across dark and light themes.
+- **Screenshots Inspected (Scratch Directory):**
+  - `day9-tasks-default-dark-1440.png`
+  - `day9-filters-open-dark-1440.png`
+  - `day9-empty-search-dark.png`
+  - `day9-grouped-status-dark-1440.png`
+  - `day9-grouped-category-light-1440.png`
+  - `day9-tablet-light-768.png`
+  - `day9-mobile-filters-light-390.png`
+
+### Issues and Pending Work
+- Minor informational Vite chunk advisory (`index-C-CvBmtE.js` `592.34 kB` minified / `180.48 kB` gzipped).
+- No functional or visual defects remaining.
+
+### Next Task
+**Sprint 2 — Day 10** (awaiting specification; end-of-Sprint-2 full QA and GitHub checkpoint follow Day 10).
+
+### Current Project Status
+- **Sprint:** Sprint 2 (`In Progress`, `4 / 5 days`)
+- **Day:** Day 9 (`Completed`)
+- **Overall progress:** `9 / 30` working days completed
+- **Next milestone:** `Sprint 2 — Day 10`
+
+
+---
+
+## Development Session — 2026-12-22 (Sprint 2 — Day 10: Calendar View)
+
+### Current Sprint and Day
+Sprint 2 — Day 10 (Calendar View) — **Completed** (completes Sprint 2 Days 6–10)
+
+### Completed Work
+- **Calendar Date & Slot Engine (`frontend/src/features/calendar/utils/calendarUtils.ts`):**
+  - Pure local-calendar arithmetic (`parseLocalDate`, `getMonthGridDates` 35/42 cell Sunday–Saturday grid, `getWeekDates`, `shiftCalendarAnchor` with month-end/leap-year clamping and cross-year handling, `formatCalendarHeading` handling same-month/cross-month/cross-year ranges).
+  - 12-hour & 24-hour `parseTimeToMinutes`, `formatHourLabel`, `groupTasksByDate` (excludes undated tasks, deduplicates by `task.id` so recurring occurrences never double, sorts all-day first then timed chronologically), `splitDayTasks`, `countUndatedTasks`, and `getVisibleWeekHours` (defaults to 6 AM–10 PM and expands automatically for early/late timed tasks).
+  - Semantic status visual map (`CALENDAR_STATUS_STYLES`) clearly distinguishing `overdue`, `completed`, `missed`, and `pending` tasks across light and dark themes.
+- **Reusable `TaskFormDialog` Enhancement (`defaultDueDate`):**
+  - Added optional `defaultDueDate?: string` prop so creating a task from a selected calendar date prefills that local ISO date without altering existing callers.
+- **Modular Calendar Components (`frontend/src/features/calendar/components/`):**
+  - `CalendarTaskChip.tsx`: accessible `compact` (Month/Week) and `detailed` (Day/mobile agenda) cards with priority dots/badges, time, category/tags, recurrence indicator, direct completion toggle (`aria-pressed`), and click-to-open `TaskDetailsDialog`.
+  - `MonthView.tsx`: 7-column desktop grid (`+N more` overflow opening Day agenda, today green circle, selected-day tint/ring) and compact mobile dot-grid paired with an inline selected-day agenda (`< md`).
+  - `WeekView.tsx`: 7-column desktop grid with sticky day headers, dedicated `All day` strip, hourly scrollable slots stacking overlapping tasks cleanly; mobile renders a compact 7-day strip picker + focused selected-day agenda (`< md`).
+  - `DayAgendaView.tsx`: focused selected-day agenda separating `All-day` vs `Scheduled` tasks chronologically, day counts, `Add task` button prefilling that date, and clean empty state CTA.
+- **`CalendarPage.tsx` & Routing (`router.tsx`):**
+  - Wired `/calendar` to `CalendarPage`, replacing the placeholder route.
+  - Reuses `useTasks()`, `taskService.reconcileWithLock()`, `taskService.toggleTaskCompletion()`, `TaskFormDialog`, `TaskDetailsDialog`, and `DeleteTaskDialog` — zero duplicate task store.
+  - Shows a subtle linked notice when undated tasks exist in `My Tasks`.
+  - Desktop fits inside the single-screen workspace with internal scrolling; zero horizontal overflow on desktop, tablet, and mobile.
+  - Drag-and-drop rescheduling intentionally deferred (not required for Day 10).
+
+### Files Created or Modified
+- Created `frontend/src/features/calendar/utils/calendarUtils.ts`
+- Created `frontend/src/features/calendar/components/CalendarTaskChip.tsx`
+- Created `frontend/src/features/calendar/components/DayAgendaView.tsx`
+- Created `frontend/src/features/calendar/components/MonthView.tsx`
+- Created `frontend/src/features/calendar/components/WeekView.tsx`
+- Created `frontend/src/pages/CalendarPage.tsx`
+- Modified `frontend/src/features/tasks/components/TaskFormDialog.tsx` (optional `defaultDueDate`)
+- Modified `frontend/src/router.tsx` (wired `/calendar`)
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Dependencies and Configuration Changes
+- No packages installed, removed, or upgraded.
+- No Git commit or push performed (end-of-Sprint-2 regression review & checkpoint next).
+
+### Testing and Build Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2379` modules, `1.25s`; `dist/index.html` `1.92 kB`, `dist/assets/index-CSm3dKy-.css` `62.57 kB`, `dist/assets/index-D5MEMEP5.js` `616.16 kB` — informational >500 kB chunk advisory)
+- `node ...\scratch\qa-calendar-unit.mjs`: **`25/25` passed, `0` failed** (year/month/week/day navigation, leap-year clamping, 12h/24h parsing, undated exclusion, ID deduplication, all-day/timed sorting, auto-expanding visible week hours)
+- `node ...\scratch\qa-search-unit.mjs`: **`43/43` passed, `0` failed**
+- `node ...\scratch\qa-recurrence.mjs`: **`46/46` passed, `0` failed**
+- Live Headless Chrome QA (`scratch/qa-day10.mjs`): **PASS (`7/7` checks, `0` console errors, `0` warnings, `0` uncaught exceptions)**:
+  - Month view: displays tasks, `+2 more` overflow on today, today circle highlight, excludes undated task (`1 undated task` notice), zero overflow at `1440×900`.
+  - Month navigation across year boundary (`December 2026 → January 2027`) and `Today` button reset.
+  - Week view: dedicated all-day strip, timed slots with overlapping `2:00 PM` + `2:30 PM` stacked cleanly, week navigation.
+  - Day agenda view: `All-day` vs `Scheduled` separation, chronological ordering, empty day state.
+  - Creating task from selected calendar date prefilled & persisted `dueDate`.
+  - Opening `TaskDetailsDialog` from calendar entry and completing a task directly synced immediately to `My Tasks` and `Dashboard` stats.
+  - Zero horizontal overflow at `1440×900`, `768×1024`, `390×844` (Month & Week), and `320×700` (Month & Week) across dark and light themes.
+- **Screenshots Inspected (Scratch Directory):**
+  - `day10-month-dark-1440.png`
+  - `day10-week-dark-1440.png`
+  - `day10-day-dark-1440.png`
+  - `day10-month-light-1440.png`
+  - `day10-week-light-1440.png`
+  - `day10-month-light-390.png`
+  - `day10-week-light-390.png`
+
+### Issues and Remaining Limitations
+- Informational Vite chunk advisory (`index-D5MEMEP5.js` `616.16 kB` minified / `185.56 kB` gzipped) — consider route-level code splitting in a future sprint.
+- Drag-and-drop rescheduling is intentionally deferred.
+- No blocking defects remain.
+
+### Next Task
+**Independent Sprint 2 regression review (Days 6–10) and end-of-Sprint-2 GitHub checkpoint**, prior to starting **Sprint 3 — Day 11**.
+
+### Current Project Status
+- **Sprint:** Sprint 2 (`Completed`, `5 / 5 days`)
+- **Day:** Day 10 (`Completed`)
+- **Overall progress:** `10 / 30` working days completed
+- **Next milestone:** Independent Sprint 2 regression review & GitHub checkpoint
+
+
+---
+
+## Development Session — 2026-12-23 (Sprint 2 Final Independent Regression Audit)
+
+### Audit Scope
+Full independent regression audit of **Sprint 2 (Days 6–10)** before committing/pushing the Sprint 2 GitHub checkpoint. **No commit or push occurred. Sprint 3 was not started.**
+
+### Results by Day
+- **Day 6 — Dashboard:** **PASS** (`qa-focus-bugs.mjs`, `qa-dash-create.mjs`, `qa-sprint2-cross.mjs` — real shared data, strict local-date Today's Focus, separate Overdue handling, Upcoming Deadlines badge updates, in-place Create Task dialog without navigation).
+- **Day 7 — Task CRUD:** **PASS** (Create/Edit/Delete/Complete/Reopen, validation, persistence after refresh, duplicate-ID guard, Escape/focus restoration, cross-tab sync).
+- **Day 8 — Metadata:** **PASS** (`qa-day8.mjs` `7/7` — all 4 distinct priorities `Low`/`Medium`/`High`/`Critical`, legacy `'easy'` & category compatibility, case-insensitively deduplicated tags persisting through edits/refresh/recurrence).
+- **Day 9 — Search & Filtering:** **PASS** (`qa-search-unit.mjs` `43/43`, `qa-day9.mjs` `8/8` — multi-field search, multi-facet OR/AND filtering, deterministic sorting, 5 grouping modes, `Missed History` auto-expand & inline `Status` view, immediate refresh after completing filtered tasks, zero record mutation).
+- **Day 10 — Calendar:** **PASS** (`qa-calendar-unit.mjs` `25/25`, `qa-day10.mjs` `7/7` — Month/Week/Day views, local calendar math across month/year/leap boundaries, all-day vs timed separation, prefilled date creation, cross-view completion sync, responsive mobile dot-grid/strip agendas at `390px` & `320px`).
+
+### Cross-Feature Regression (`scratch/qa-sprint2-cross.mjs`)
+**8/8 PASS** (`0` console errors, `0` warnings, `0` uncaught exceptions, `0` failed network requests):
+1. Legacy `stik-theme` → `stikin-theme` migration, malformed JSON self-healing (`stikin-tasks-v1` & `stikin-activities-v1`), and duplicate-ID recovery.
+2. `Critical` overdue recurring carry-forward reminder (zero duplicate) + `Low` expired recurring rollover inheriting tags (`["Habit"]`).
+3. Completing a `High` recurring task from Dashboard schedules tomorrow's occurrence with zero duplicates.
+4. `Status: Pending` filter updates immediately when completing a task.
+5. Editing recurring series metadata (`series` scope) updates active occurrence while preserving missed history untouched.
+6. Calendar reflects renamed task and syncs direct completion back to Dashboard `Today's Focus`.
+7. Cross-tab `storage` event synchronization (keyed update + `event.key === null` clear).
+8. Runtime health: zero console errors, warnings, exceptions, or failed requests.
+
+### Defects Discovered and Fixed
+1. **Real bug fixed — Malformed JSON did not self-heal `localStorage` (`frontend/src/services/taskService.ts`):** When `stikin-tasks-v1` or `stikin-activities-v1` contained corrupted JSON (`"{broken-json"`), `loadRawTasks()` / `loadActivities()` caught the parse error and fell back only in memory without overwriting storage, leaving corrupted data permanently persisted across refreshes. Separated the `getItem` `try/catch` from `JSON.parse` so corrupted JSON self-heals to clean seeded data via `saveTasks()` / `saveActivities()` while still failing safely into memory if `localStorage` itself is unavailable.
+2. **Hygiene fix — Trailing whitespace (`documentation/IMPLEMENTATION_LOG.md:1293`):** Caught by `git diff --check` and removed.
+3. **Test script selector update (`scratch/qa-day8.mjs`, `scratch/qa-sprint2-cross.mjs`):** Scoped Radix dropdown clicks in `qa-day8.mjs` to `[role="menu"]` so they don't hit collapsed hidden filter chips (`aria-hidden="true"`, CSS `invisible`) inside `#task-filters-panel`, and visited `/activity` in `qa-sprint2-cross.mjs` to exercise `loadActivities()` recovery.
+
+### Technical Quality & Security Checks
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build`: **PASS** (exit `0`, Vite `v8.4.4`, `2379` modules, `1.96s`; `dist/index.html` `1.92 kB`, `dist/assets/index-CSm3dKy-.css` `62.57 kB`, `dist/assets/index-CAdM8GGd.js` `616.18 kB` — informational >500 kB chunk advisory)
+- `qa-search-unit.mjs`: **43/43 PASS**
+- `qa-calendar-unit.mjs`: **25/25 PASS**
+- `qa-recurrence.mjs`: **46/46 PASS**
+- `qa-focus-bugs.mjs`, `qa-dash-create.mjs`, `qa-day8.mjs`, `qa-day9.mjs`, `qa-day10.mjs`, `qa-sprint2-cross.mjs`: **ALL PASS**
+- **Static & security audit:** Zero `package.json`/`package-lock.json` changes, zero `.env`/secret files, zero hardcoded secrets, zero `console.log`/`dangerouslySetInnerHTML`/`eval(`/`TODO`/`FIXME`, proper cleanup on the sole `setTimeout` (`useDebouncedValue.ts`) and sole module-level `storage` listener (`taskService.ts`).
+
+### Safe-to-Commit Verdict
+**YES — Sprint 2 is verified, clean, and safe to commit and push as the end-of-Sprint-2 GitHub checkpoint.** (No commit or push has been made yet.)
+
+
+---
+
+## Development Session — 2026-12-23 (Post-Sprint 2 Refinements: Month Cell Scroll & Task Form Improvements)
+
+### Completed Work
+- **Calendar Month View Cell Scrollability:**
+  - Scoped `.calendar-cell-scroll` in `frontend/src/index.css` (`overflow-y: auto`, `overflow-x: hidden`, `overscroll-behavior: contain`, `-webkit-overflow-scrolling: touch`, `4px` rounded arrowless `::-webkit-scrollbar` in light/dark themes, Firefox fallback via `@supports (-moz-appearance: none)`).
+  - Updated `MonthView.tsx` to render all `dayTasks` inside the cell's scrollable container (`[&>*]:shrink-0`) with pinned date number/count header (`shrink-0`) and fixed row heights; removed unused `onOpenDayView` prop from `MonthView` / `CalendarPage`.
+- **Task Form Improvements (`TaskFormDialog.tsx` + `taskSelectors.ts`):**
+  - Removed the `TaskTagsInput` section and preset tag buttons from `TaskFormDialog` so the Create/Edit dialog stays compact with zero blank space. Existing tags architecture (`TaskTagsInput.tsx`, `PRESET_TASK_TAGS`, `taskService`, `taskSearchService`, `TaskToolbar`, `TaskListItem`, `TaskDetailsDialog`, `TodaysFocus`, `CalendarTaskChip`) remains fully intact; omitting `tags` from the submitted payload guarantees existing tags are preserved untouched on edit and new tasks never persist an empty array.
+  - Added pure local `toLocalTime24(date)` helper in `taskSelectors.ts` (zero UTC offset drift).
+  - New tasks open with `dueDate = defaultDueDate || toLocalIsoDate(now)` (preserving Calendar's selected date) and `dueTime = toLocalTime24(now)`. If either or both fields are cleared, `handleSubmit` falls back to the fresh current local date/time at submission time. Editing existing tasks never auto-fills missing dates or times.
+
+### Files Modified
+- `frontend/src/index.css`
+- `frontend/src/features/calendar/components/MonthView.tsx`
+- `frontend/src/pages/CalendarPage.tsx`
+- `frontend/src/services/taskSelectors.ts`
+- `frontend/src/features/tasks/components/TaskFormDialog.tsx`
+- `documentation/PROJECT_CONTEXT.md`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build`: **PASS** (exit `0`, Vite `v8.4.4`, `2378` modules, `1.94s`)
+- `qa-recurrence.mjs`: **46/46 PASS**
+- `qa-search-unit.mjs`: **43/43 PASS**
+- `qa-calendar-unit.mjs`: **25/25 PASS**
+- `qa-month-scroll.mjs`: **PASS** (`4px` sleek scrollbar, fixed `131px` rows, pinned header, zero horizontal/page scroll, details + completion work after scrolling, light/dark + mobile verified)
+- `qa-task-form.mjs`: **8/8 PASS** (`0` console errors, `0` warnings, `0` uncaught exceptions — Dashboard/My Tasks/Calendar Create Task, all 4 default date/time combinations, edit preserving tags & missing date/time, light/dark & `390×844` mobile screenshots inspected)
+
+### Git Status
+- **No Git commit or push occurred. Sprint 3 has not been started.**

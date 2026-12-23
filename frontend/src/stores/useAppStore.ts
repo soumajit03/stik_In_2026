@@ -7,14 +7,18 @@ const LEGACY_THEME_STORAGE_KEY = 'stik-theme'
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light'
-  const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
-  if (stored === 'dark' || stored === 'light') return stored
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+    if (stored === 'dark' || stored === 'light') return stored
 
-  const legacy = window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY)
-  if (legacy === 'dark' || legacy === 'light') {
-    window.localStorage.setItem(THEME_STORAGE_KEY, legacy)
-    window.localStorage.removeItem(LEGACY_THEME_STORAGE_KEY)
-    return legacy
+    const legacy = window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY)
+    if (legacy === 'dark' || legacy === 'light') {
+      window.localStorage.setItem(THEME_STORAGE_KEY, legacy)
+      window.localStorage.removeItem(LEGACY_THEME_STORAGE_KEY)
+      return legacy
+    }
+  } catch {
+    return 'light'
   }
 
   return 'light'
@@ -23,8 +27,12 @@ function getInitialTheme(): ThemeMode {
 function persistTheme(theme: ThemeMode) {
   if (typeof window === 'undefined') return
   document.documentElement.dataset.theme = theme
-  window.localStorage.setItem(THEME_STORAGE_KEY, theme)
-  window.localStorage.removeItem(LEGACY_THEME_STORAGE_KEY)
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+    window.localStorage.removeItem(LEGACY_THEME_STORAGE_KEY)
+  } catch {
+    // Ignore storage errors when localStorage is unavailable or blocked.
+  }
 }
 
 interface AppState {

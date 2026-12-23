@@ -1,145 +1,137 @@
 import type {
   ActivityItem,
-  DashboardStats,
-  DashboardTask,
+  TaskRecord,
   WeeklyProductivityPoint,
 } from '@/features/dashboard/types/dashboard'
+import { addCalendarDays } from '@/services/taskSelectors'
 
 /**
- * Centralized sample data for the Sprint 1 Dashboard skeleton.
- * Replace this module with real API calls in Sprint 2.
+ * Builds relative sample tasks anchored to `referenceDate` so statuses
+ * (completed / pending / overdue) and due labels stay accurate every day.
+ * Replace this seed source with Spring Boot REST API responses in later sprints.
  */
-export const MOCK_TASKS: readonly DashboardTask[] = [
-  {
-    id: 'task-01',
-    title: 'Finish Sprint 1 dashboard overview',
-    category: 'Development',
-    priority: 'high',
-    status: 'pending',
-    dueLabel: 'Today',
-    dueTime: '2:00 PM',
-    isTodayFocus: true,
-    isUpcomingDeadline: true,
-  },
-  {
-    id: 'task-02',
-    title: 'Review weekly study notes',
-    category: 'Study',
-    priority: 'medium',
-    status: 'pending',
-    dueLabel: 'Today',
-    dueTime: '5:30 PM',
-    isTodayFocus: true,
-    isUpcomingDeadline: true,
-  },
-  {
-    id: 'task-03',
-    title: 'Prepare Sprint 2 API outline',
-    category: 'Planning',
-    priority: 'high',
-    status: 'overdue',
-    dueLabel: 'Yesterday',
-    dueTime: '6:00 PM',
-    isTodayFocus: true,
-    isUpcomingDeadline: true,
-  },
-  {
-    id: 'task-04',
-    title: 'Clean up workspace checklist',
-    category: 'Personal',
-    priority: 'low',
-    status: 'completed',
-    dueLabel: 'Today',
-    dueTime: '9:30 AM',
-    isTodayFocus: true,
-  },
-  {
-    id: 'task-05',
-    title: 'Submit UI design feedback',
-    category: 'Design',
-    priority: 'medium',
-    status: 'pending',
-    dueLabel: 'Tomorrow',
-    isUpcomingDeadline: true,
-  },
-  {
-    id: 'task-06',
-    title: 'Outline authentication flow notes',
-    category: 'Backend',
-    priority: 'high',
-    status: 'overdue',
-    dueLabel: '2 days ago',
-    isUpcomingDeadline: true,
-  },
-  {
-    id: 'task-07',
-    title: 'Schedule weekly planning session',
-    category: 'Planning',
-    priority: 'low',
-    status: 'pending',
-    dueLabel: 'In 3 days',
-    isUpcomingDeadline: true,
-  },
-  {
-    id: 'task-08',
-    title: 'Verify light and dark theme tokens',
-    category: 'Design',
-    priority: 'medium',
-    status: 'completed',
-    dueLabel: 'Yesterday',
-  },
-  {
-    id: 'task-09',
-    title: 'Set up ESLint and Prettier rules',
-    category: 'Development',
-    priority: 'medium',
-    status: 'completed',
-    dueLabel: '2 days ago',
-  },
-  {
-    id: 'task-10',
-    title: 'Configure React Router structure',
-    category: 'Development',
-    priority: 'high',
-    status: 'completed',
-    dueLabel: '2 days ago',
-  },
-  {
-    id: 'task-11',
-    title: 'Create project README summary',
-    category: 'Documentation',
-    priority: 'low',
-    status: 'completed',
-    dueLabel: '3 days ago',
-  },
-  {
-    id: 'task-12',
-    title: 'Audit initial repository structure',
-    category: 'Setup',
-    priority: 'medium',
-    status: 'completed',
-    dueLabel: '4 days ago',
-  },
-] as const
+export function createMockTasks(referenceDate: Date = new Date()): readonly TaskRecord[] {
+  const day = (offset: number) => addCalendarDays(referenceDate, offset)
 
-export function computeDashboardStats(tasks: readonly DashboardTask[]): DashboardStats {
-  let completed = 0
-  let pending = 0
-  let overdue = 0
-
-  for (const task of tasks) {
-    if (task.status === 'completed') completed += 1
-    else if (task.status === 'pending') pending += 1
-    else overdue += 1
-  }
-
-  return {
-    total: tasks.length,
-    completed,
-    pending,
-    overdue,
-  }
+  return [
+    {
+      id: 'task-01',
+      title: 'Finish Sprint 1 dashboard overview',
+      category: 'Development',
+      priority: 'high',
+      tags: ['Focus', 'Urgent'],
+      dueDate: day(0),
+      dueTime: '2:00 PM',
+      isCompleted: false,
+      isTodayFocus: true,
+    },
+    {
+      id: 'task-02',
+      title: 'Review weekly study notes',
+      category: 'Study',
+      priority: 'medium',
+      tags: ['Review'],
+      dueDate: day(0),
+      dueTime: '5:30 PM',
+      isCompleted: false,
+      isTodayFocus: true,
+    },
+    {
+      id: 'task-03',
+      title: 'Prepare Sprint 2 API outline',
+      category: 'Planning',
+      priority: 'high',
+      dueDate: day(-1),
+      dueTime: '6:00 PM',
+      isCompleted: false,
+      isTodayFocus: true,
+    },
+    {
+      id: 'task-04',
+      title: 'Clean up workspace checklist',
+      category: 'Personal',
+      priority: 'low',
+      tags: ['Quick Win'],
+      dueDate: day(0),
+      dueTime: '9:30 AM',
+      isCompleted: true,
+      completedAt: day(0),
+      isTodayFocus: true,
+    },
+    {
+      id: 'task-05',
+      title: 'Submit UI design feedback',
+      category: 'Design',
+      priority: 'medium',
+      dueDate: day(1),
+      isCompleted: false,
+    },
+    {
+      id: 'task-06',
+      title: 'Outline authentication flow notes',
+      category: 'Backend',
+      priority: 'high',
+      tags: ['Deep Work'],
+      dueDate: day(-2),
+      isCompleted: false,
+    },
+    {
+      id: 'task-07',
+      title: 'Schedule weekly planning session',
+      category: 'Planning',
+      priority: 'low',
+      dueDate: day(3),
+      isCompleted: false,
+    },
+    {
+      id: 'task-08',
+      title: 'Verify light and dark theme tokens',
+      category: 'Design',
+      priority: 'medium',
+      dueDate: day(-1),
+      isCompleted: true,
+      completedAt: day(-1),
+    },
+    {
+      id: 'task-09',
+      title: 'Set up ESLint and Prettier rules',
+      category: 'Development',
+      priority: 'medium',
+      dueDate: day(-2),
+      isCompleted: true,
+      completedAt: day(-2),
+    },
+    {
+      id: 'task-10',
+      title: 'Configure React Router structure',
+      category: 'Development',
+      priority: 'high',
+      dueDate: day(-2),
+      isCompleted: true,
+      completedAt: day(-2),
+    },
+    {
+      id: 'task-11',
+      title: 'Create project README summary',
+      category: 'Documentation',
+      priority: 'low',
+      dueDate: day(-3),
+      isCompleted: true,
+      completedAt: day(-3),
+    },
+    {
+      id: 'task-12',
+      title: 'Audit initial repository structure',
+      category: 'Setup',
+      priority: 'medium',
+      dueDate: day(-4),
+      isCompleted: true,
+      completedAt: day(-4),
+    },
+  ]
 }
+
+export const MOCK_TASKS: readonly TaskRecord[] = createMockTasks()
 
 export const MOCK_WEEKLY_PRODUCTIVITY: readonly WeeklyProductivityPoint[] = [
   { day: 'Mon', fullDay: 'Monday', completed: 3 },

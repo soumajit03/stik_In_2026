@@ -1,63 +1,60 @@
-import { CalendarClock, CheckCircle2, PlusCircle, StickyNote } from 'lucide-react'
-
 import { Card } from '@/components/ui/card'
-import type { ActivityItem, ActivityType } from '@/features/dashboard/types/dashboard'
+import { activityConfig } from '@/features/dashboard/data/activityConfig'
+import type { ActivityItem } from '@/features/dashboard/types/dashboard'
 import { cn } from '@/utils/cn'
 
 interface RecentActivityProps {
   items: readonly ActivityItem[]
 }
 
-const activityConfig: Record<ActivityType, { icon: typeof CheckCircle2; className: string }> = {
-  task_completed: {
-    icon: CheckCircle2,
-    className: 'bg-success/12 text-success',
-  },
-  task_created: {
-    icon: PlusCircle,
-    className: 'bg-primary-subtle text-success dark:text-primary',
-  },
-  note_created: {
-    icon: StickyNote,
-    className: 'bg-warning/12 text-warning',
-  },
-  deadline_updated: {
-    icon: CalendarClock,
-    className: 'bg-secondary text-muted-foreground',
-  },
-}
-
 export function RecentActivity({ items }: RecentActivityProps) {
   return (
-    <Card className="p-[var(--space-card)]">
-      <div className="mb-5">
-        <h3 className="type-section-title text-foreground">Recent Activity</h3>
-        <p className="type-secondary mt-1">Latest sample workspace updates</p>
+    <Card className="flex min-h-0 flex-col p-[var(--space-card)] lg:h-full lg:overflow-hidden lg:p-3 [@media(min-height:820px)]:p-4">
+      <div className="mb-4 shrink-0 lg:mb-1.5 [@media(min-height:820px)]:mb-2">
+        <h3 className="type-section-title text-foreground lg:text-[15px] lg:leading-tight xl:text-base">
+          Recent Activity
+        </h3>
+        <p className="type-secondary mt-0.5 lg:text-[11px] xl:text-xs">
+          Latest sample workspace updates
+        </p>
       </div>
 
-      <ul className="divide-y divide-border border-t border-border">
-        {items.map((item) => {
-          const config = activityConfig[item.type]
-          const Icon = config.icon
+      {items.length === 0 ? (
+        <p className="type-meta border-t border-border py-8 text-center">
+          No recent activity yet. Updates will appear here as you use StikIn.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border border-t border-border lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          {items.map((item) => {
+            const config = activityConfig[item.type]
+            const Icon = config.icon
 
-          return (
-            <li key={item.id} className="flex items-start gap-3 py-3.5">
-              <div
-                className={cn(
-                  'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg',
-                  config.className,
-                )}
-              >
-                <Icon className="size-4" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm leading-snug text-foreground">{item.description}</p>
-                <p className="type-meta mt-1">{item.timestamp}</p>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+            return (
+              <li key={item.id} className="flex items-start gap-3 py-3.5 sm:items-center">
+                <div
+                  className={cn(
+                    'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg lg:mt-0 lg:size-6 lg:rounded-md',
+                    config.className,
+                  )}
+                >
+                  <Icon className="size-4 lg:size-3.5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1 lg:flex lg:items-baseline lg:justify-between lg:gap-2">
+                  <p
+                    title={item.description}
+                    className="text-sm leading-snug text-foreground lg:truncate lg:text-[13px] lg:leading-tight"
+                  >
+                    {item.description}
+                  </p>
+                  <p className="type-meta mt-0.5 shrink-0 whitespace-nowrap lg:mt-0 lg:text-[11px]">
+                    {item.timestamp}
+                  </p>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </Card>
   )
 }

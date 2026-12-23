@@ -16,15 +16,15 @@ export function UserProfileCard({ onNavigate, className }: UserProfileCardProps)
       onClick={onNavigate}
       aria-label="Open profile"
       className={cn(
-        'block rounded-xl border border-transparent bg-surface-secondary p-4 transition-colors outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+        'block rounded-xl border border-transparent bg-surface-secondary p-3.5 transition-colors outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar',
         className,
       )}
     >
-      <Avatar className="mb-3 size-9 border-primary/20">
-        <AvatarFallback className="text-sm font-bold">S</AvatarFallback>
+      <Avatar className="mb-2.5 size-8 border-primary/20">
+        <AvatarFallback className="text-xs font-bold">S</AvatarFallback>
       </Avatar>
       <p className="text-sm font-semibold text-foreground">Welcome to StikIn</p>
-      <p className="type-meta mt-1">StikIn · Your productivity, your space.</p>
+      <p className="type-meta mt-0.5 leading-snug">StikIn · Your productivity, your space.</p>
     </Link>
   )
 }

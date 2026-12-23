@@ -22,7 +22,13 @@
 *Pending Specification — core features, user flows, and acceptance criteria to be documented here once provided.*
 
 - Core feature areas confirmed:
-  - Task management
+  - Task management (including smart priority-dependent recurring tasks: `Low`/`Easy`/`Medium` expire into `Missed` history and advance; `High`/`Critical` carry forward and remind until completed without duplicating active tasks)
+  - Task metadata:
+    - **Priority levels (4 built-in):** `Low`, `Medium`, `High`, `Critical` (with legacy `'easy'` preserved for backwards compatibility and miss-on-expiry recurrence behavior)
+    - **Built-in categories (4):** `Personal` (default), `Study`, `Health`, `Work` (legacy category values preserved; custom category management planned via Settings in a future phase)
+    - **Multiple tags per task:** `tags?: string[]` architecture, display (Dashboard, My Tasks, Details, Calendar), search, filters, and persistence across edits/refresh/recurrence are retained. As of 2026-12-23, the Tags input and preset buttons were removed from `TaskFormDialog` to keep task creation compact; omitting `tags` on submit preserves existing task tags untouched.
+    - **Create Task date/time defaults:** New tasks automatically default missing `dueDate` and `dueTime` to the user's current local date (`YYYY-MM-DD`) and local time (`toLocalTime24`, fallback evaluated at submit time if cleared). Calendar creation preserves the selected calendar date as `defaultDueDate`. Editing existing tasks never replaces missing dates or times.
+    - **Task lifecycle statuses:** `Pending`, `Completed`, `Missed` (recurring expiry history), and derived `Overdue` (computed from due date + completion state, never stored as an unrelated permanent status)
   - Sticky notes
   - Reminders
   - Calendars
@@ -38,12 +44,13 @@
 ## 3. Architecture (Frontend, Backend, Desktop)
 
 ### Frontend (`frontend/`)
-- **Verified state:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + shadcn/ui (10 standardized components) + React Router + Zustand + ESLint + Prettier + centralized design system & theme foundation + modular **Application Shell and Navigation** + modular **Dashboard Skeleton & Overview** (`features/dashboard/` with typed centralized sample data, 8 focused components, derived overview stats, lightweight CSS weekly productivity chart, Today's Focus, Upcoming Deadlines, Recent Activity, and Quick Actions). Placeholder pages render inside the shared shell for `/tasks`, `/notes`, `/calendar`, `/achievements`, `/analytics`, `/profile`, and `/settings`, plus `NotFoundPage` for unknown routes. Real CRUD/API functionality is deferred to Sprint 2+.
+- **Verified state:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + shadcn/ui (10 standardized components + custom `CustomSelect`, `DatePicker`, `TimePicker`) + React Router + Zustand + ESLint + Prettier + centralized design system & theme foundation + modular **Application Shell and Navigation** + functional **Dashboard Overview** + full **My Tasks** CRUD, smart priority-dependent recurring tasks, `Low`/`Medium`/`High`/`Critical` priorities, multi-tag support, and **Day 9** decoupled search/filtering/sorting/grouping + functional **Calendar View** (`/calendar` with Month, Week, and Day agenda views reusing `taskService`, `TaskFormDialog`, `TaskDetailsDialog`, and `DeleteTaskDialog`). Placeholder pages remain for `/notes`, `/achievements`, `/profile`, and `/settings`, plus `NotFoundPage` for unknown routes.
 - **Planned architecture:** Responsive web app optimized for desktop and mobile, using React Router, Zustand, Framer Motion, and Lucide React.
+- **Modular search service (implemented local adapter, backend-ready):** The frontend search UI communicates exclusively through the decoupled `services/taskSearchService.ts` contract (`SyncSearchAdapter` / `AsyncSearchAdapter`). Currently, search, multi-facet filtering, sorting, and grouping run locally against immutable snapshots from `taskService`; in the backend integration phase, the adapter will call Spring Boot REST search endpoints backed by **Elasticsearch** for tasks and sticky notes without rewriting UI components.
 
 ### Backend (`backend/`)
 - **Verified state:** Empty directory (reserved for future sprints; not initialized yet).
-- **Planned architecture:** Java Spring Boot with Spring Security, REST APIs, MongoDB, and Redis.
+- **Planned architecture:** Java Spring Boot with Spring Security, REST APIs, MongoDB, Redis, and **Elasticsearch** (for fast, advanced full-text search, indexing, filtering, and complex queries across tasks and sticky notes).
 
 ### Desktop (`desktop/`)
 - **Verified state:** Empty directory (reserved for future sprints; not initialized yet).
@@ -75,6 +82,7 @@
 ### Confirmed Future Stack Decisions
 - **Backend runtime & framework:** Java Spring Boot with Spring Security & REST APIs (future sprints)
 - **Cloud database & cache:** MongoDB and Redis (future sprints)
+- **Search engine:** **Elasticsearch** (planned backend integration phase — task and sticky-note search, indexing, filtering, and advanced queries behind a modular frontend search service; NOT installed during Sprint 2 Day 8)
 - **Desktop framework & local DB:** Electron with SQLite (future sprints)
 - **Testing frameworks (unit / integration / E2E):** *Pending Specification*
 - **CI/CD & deployment:** *Pending Specification*
@@ -171,9 +179,15 @@ stikIn/
 - **Verified CSS Tokens:**
   - Brand reference palette (`@theme`): `--color-brand: #22c55e`, `--color-brand-dark: #16a34a`, `--color-brand-deep: #14532d`, `--color-black: #090909`, `--color-dark-surface: #141414`, `--color-white: #ffffff`, `--color-light-background: #f8faf9`, `--color-text-secondary: #888888`, `--color-border-light: #e5e7eb`, `--color-border-dark: #292929`
   - Primary font family: `Inter` (`'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`)
-  - Light theme (eye-friendly off-white preserved per user preference): `--bg: #eef2ef`, `--surface: #f7f8f6`, `--surface-secondary: #e5ebe6`, `--text: #1a1f1c`, `--muted: #5c6660`, `--border: #d5ddd7`, `--primary-foreground: #052e16`, `--destructive: #b91c1c`, `--success: #166534`, `--warning: #92400e`
-  - Dark theme (`:root[data-theme="dark"]`): `--bg: #090909`, `--surface: #141414`, `--surface-secondary: #1c1c1c`, `--text: #f5f5f5`, `--muted: #888888`, `--border: #292929`, `--primary: #22c55e`, `--primary-foreground: #052e16`, `--destructive: #f87171`, `--destructive-foreground: #450a0a`, `--success: #22c55e`, `--warning: #eab308`
+  - Light theme (soft warm grey & muted sage, eye-friendly): `--bg: #eef1ed`, `--sidebar: #e7ebe5`, `--surface: #f4f6f2`, `--surface-secondary: #e4eae1`, `--text: #202820`, `--muted: #535e54`, `--border: #d5ddd3`, `--input: #d5ddd3`, `--primary: #22c55e`, `--primary-hover: #16a34a`, `--primary-foreground: #052e16`, `--destructive: #b91c1c`, `--success: #166534`, `--warning: #92400e`
+  - Dark theme (`:root[data-theme="dark"]`): `--bg: #090909`, `--sidebar: #141414`, `--surface: #141414`, `--surface-secondary: #1c1c1c`, `--text: #f5f5f5`, `--muted: #888888`, `--border: #292929`, `--primary: #22c55e`, `--primary-foreground: #052e16`, `--destructive: #f87171`, `--destructive-foreground: #450a0a`, `--success: #22c55e`, `--warning: #eab308`
   - shadcn semantic variables mapped in `@theme inline` (`--color-muted` maps to `--surface-secondary` while `--color-muted-foreground` maps to `--muted`).
+- **Official Brand Logo & Assets:**
+  - Approved mark: black rounded-square squircle (`#070807`–`#111311`, `#252925` border) with a counter-clockwise tilted green sticky note (`-11°`, `#119C44`–`#22D361`), lower-left folded corner with deep-green shadow (`#0A5C28`), and a bold white checkmark extending slightly past the top-right edge.
+  - Master vector SVG: `frontend/public/favicon.svg` (`512×512` viewBox).
+  - Generated PNG icon matrix (transparent outside squircle): `frontend/public/icons/icon-{16,32,48,64,128,192,256,512}x*.png`.
+  - Additional web/PWA icons: `frontend/public/favicon.ico` (`16×16`/`32×32`/`48×48` PNG-in-ICO), `frontend/public/apple-touch-icon.png` (`180×180`), and `frontend/public/site.webmanifest`.
+  - UI usage: `frontend/src/components/navigation/SidebarContent.tsx` renders `/favicon.svg` beside the `StikIn.` wordmark (reused across desktop Sidebar and mobile navigation drawer).
 - **Naming consistency note:** Standardized visible branding to **StikIn** and migrated theme `localStorage` key from `stik-theme` to `stikin-theme` (with legacy fallback/cleanup in both `index.html` pre-paint script and `useAppStore.ts`).
 - Detailed page/shell specs, logo assets, and motion rules: *Pending Specification*.
 
@@ -182,6 +196,11 @@ stikIn/
 ## 7. Database and Synchronization Architecture
 
 - **Cloud database:** MongoDB (planned for Spring Boot backend)
+- **Search & indexing engine:** **Elasticsearch** (planned for Spring Boot backend integration phase)
+  - *Rationale:* Provide fast, relevance-ranked, typo-tolerant, and advanced query capabilities across tasks and sticky notes as data grows.
+  - *Scope:* Task and sticky-note indexing, full-text search, multi-facet filtering (priority, category, tags, status, dates), and advanced query composition.
+  - *Decoupled frontend boundary:* The React frontend search UI must communicate through a modular search service layer (local/mock implementation during frontend-only sprints; REST API adapter to Spring Boot + Elasticsearch during backend integration).
+  - *Current phase note:* Elasticsearch is **not** installed and no backend search infrastructure is introduced during Sprint 2 — Day 8.
 - **Caching / ephemeral state:** Redis (planned for Spring Boot backend)
 - **Desktop local persistence:** SQLite (planned for Electron app)
 - **Synchronization:** Shared-account cloud sync across web and desktop.
@@ -266,4 +285,9 @@ At the end of every development session, report:
 | 2026-12-21 | Sprint 1 — Day 3: Modularized design tokens (`src/styles/tokens.css`) and light/dark theme definitions (`src/styles/theme.css`), added `Inter` font loading + pre-paint theme script in `index.html`, created reusable `ThemeToggle`, standardized all 10 shadcn/ui components onto semantic tokens (with `success`/`warning` Badge variants and mobile-safe Dialog/Sheet sizing), and migrated `App.tsx` off hardcoded colors. | Establish a single-source-of-truth, theme-flash-free design system ready for Day 4 shell and navigation while preserving eye-friendly off-white light mode and existing dashboard structure. |
 | 2026-12-22 | Sprint 1 — Day 4: Implemented shared `AppLayout`, centralized `src/config/navigation.ts`, modular `Sidebar` (`lg+`), `Sheet`-based `MobileNavigation` (`< lg`), `SidebarContent`, `SidebarItem`, `UserProfileCard`, `AppHeader`, `DashboardPage`, `RoutePlaceholder`, and `NotFoundPage` with nested React Router routes for `/`, `/dashboard`, `/tasks`, `/notes`, `/calendar`, `/achievements`, `/analytics`, `/profile`, `/settings`, and `*`. | Deliver a consistent, responsive, accessible application shell with zero duplicated navigation data and preserved dashboard styling, ready for Day 5. |
 | 2026-12-22 | Sprint 1 — Day 5: Built modular `src/features/dashboard/` overview (types, centralized `MOCK_TASKS` + `computeDashboardStats`, `WelcomeSection`, `QuickActions`, `StatsGrid`, `StatCard`, `TodaysFocus`, `UpcomingDeadlines`, lightweight CSS `ProductivityOverview`, `RecentActivity`) with zero new dependencies and semantic tokens only. | Complete Sprint 1 with an API-ready dashboard skeleton that avoids fake CRUD and stays light, fast, and responsive. |
-| 2026-12-22 | Sprint 1 QA: Adjusted light semantic tones (`--success: #166534`, `--warning: #92400e`, `--destructive: #b91c1c`) and dark `--destructive: #f87171` plus `text-success dark:text-primary` on tinted green text so every blended 12%-tint badge/nav pair passes WCAG AA (`>= 4.99:1`). | Fix real blended-alpha WCAG AA contrast failures uncovered during Sprint 1 QA without changing `#22C55E` brand fill or overall theme direction. |
+| 2026-12-22 | Pre-Sprint 2 UI Refinement: Softened light theme to warm grey & muted sage (`#eef1ed` bg, `#e7ebe5` `--sidebar` token, `#f4f6f2` surface, `#e4eae1` secondary, `#202820` text, `#535e54` muted) preserving dark theme; converted desktop shell (`lg+`) to a one-screen `100dvh` desktop workspace keeping natural vertical scrolling on tablet/mobile. | Eliminate harsh white glare on extended use and deliver a true single-screen desktop workspace across `1024×768`–`1920×1080` while maintaining WCAG AA contrast (`>= 4.88:1`). |
+| 2026-12-22 | Pre-Sprint 2 Refinement (Dashboard/Sidebar Split): Moved `Productivity Overview` to dedicated `/analytics` page (`AnalyticsPage.tsx`), removed `Activity` button/dropdown (`ActivityDropdown.tsx`) and permanent `Recent Activity` card from Dashboard, created dedicated `/activity` page (`ActivityPage.tsx`) reusing `RecentActivity` + `MOCK_RECENT_ACTIVITY`, and updated sidebar order to `Dashboard`, `My Tasks`, `Activity`, `Sticky Notes`, `Calendar`, `Analytics`, `Achievements`, `Profile`, `Settings`. | Keep the Dashboard focused on immediate action (Welcome, Quick Actions, Stats, Today's Focus, Upcoming Deadlines) while giving Activity and Analytics dedicated pages. |
+| 2026-12-22 | Pre-Day 8 Milestone (Smart Recurring Tasks & Missed-Task Management): Approved permanent priority-dependent recurrence architecture — 8 frequencies (`none`, `daily`, `weekly`, `monthly`, `bimonthly`, `quarterly`, `quadrimester`, `yearly`), `TaskPriority` extended to `easy`/`low`/`medium`/`high`/`critical`, `TaskStatus` extended to `completed`/`missed`/`overdue`/`pending`, month-end/leap-year anchor clamping, deterministic occurrence IDs with Web Locks API reconciliation, `Missed History` preservation, and carry-forward reminders for `High`/`Critical` tasks. | Prevent habit-task clutter while ensuring high-priority recurring obligations are never silently missed or duplicated. |
+| 2026-12-22 | Official Brand Logo & Favicon Identity: Replaced legacy Vite purple lightning favicon and generic Lucide `StickyNote` sidebar mark with the approved StikIn vector logo (`favicon.svg`), full PNG matrix (`16`–`512px`), `favicon.ico`, `apple-touch-icon.png`, and `site.webmanifest`. | Establish the permanent official StikIn visual identity across web, PWA, and future desktop builds. |
+| 2026-12-22 | Sprint 2 — Day 8 (Task Metadata & Future Elasticsearch Decision): Standardized 4 built-in priorities to `Low`, `Medium`, `High`, `Critical` (keeping `'easy'` as legacy alias), added distinct `critical` Badge variant & shared `taskMetadata.ts`, added multiple case-insensitively deduplicated `tags?: string[]` with `TaskTagsInput` and consistent display across Dashboard/My Tasks/Details/recurrence, and approved **Elasticsearch** (behind Spring Boot & a modular frontend search service) for future task/sticky-note search, indexing, filtering, and advanced queries. | Complete Day 8 metadata foundation without overbuilding Settings screens or backend infrastructure, and lock in scalable search architecture ahead of Day 9+ and backend sprints. |
+| 2026-12-22 | Sprint 2 — Day 10 (Calendar View): Implemented `/calendar` (`CalendarPage.tsx`) with modular `features/calendar/` (`MonthView`, `WeekView`, `DayAgendaView`, `CalendarTaskChip`, pure local-date `calendarUtils.ts`) and optional `defaultDueDate` prefill in `TaskFormDialog`. Reuses `taskService`, `TaskDetailsDialog`, `DeleteTaskDialog`, and `taskMetadata.ts` with zero new dependencies. | Complete Sprint 2 core productivity loop across Dashboard, My Tasks, Activity, Analytics, and Calendar with full local-calendar accuracy and responsive mobile agenda fallbacks. |

@@ -3,6 +3,7 @@ import {
   BarChart3,
   CalendarDays,
   CheckSquare,
+  History,
   LayoutDashboard,
   Settings,
   StickyNote,
@@ -25,7 +26,7 @@ export const primaryNavItems: readonly NavRouteConfig[] = [
     label: 'Dashboard',
     path: '/dashboard',
     matchPaths: ['/', '/dashboard'],
-    description: 'Overview of your tasks, focus areas, and quick notes.',
+    description: 'Overview of your tasks, focus areas, and upcoming deadlines.',
     icon: LayoutDashboard,
   },
   {
@@ -34,6 +35,13 @@ export const primaryNavItems: readonly NavRouteConfig[] = [
     path: '/tasks',
     description: 'Organize, prioritize, and track your tasks in one place.',
     icon: CheckSquare,
+  },
+  {
+    id: 'activity',
+    label: 'Activity',
+    path: '/activity',
+    description: 'Review your latest workspace updates and recent events.',
+    icon: History,
   },
   {
     id: 'notes',
@@ -50,6 +58,13 @@ export const primaryNavItems: readonly NavRouteConfig[] = [
     icon: CalendarDays,
   },
   {
+    id: 'analytics',
+    label: 'Analytics',
+    path: '/analytics',
+    description: 'Review productivity trends and completion insights.',
+    icon: BarChart3,
+  },
+  {
     id: 'achievements',
     label: 'Achievements',
     path: '/achievements',
@@ -57,35 +72,24 @@ export const primaryNavItems: readonly NavRouteConfig[] = [
     icon: Trophy,
   },
   {
-    id: 'analytics',
-    label: 'Analytics',
-    path: '/analytics',
-    description: 'Review productivity trends and completion insights.',
-    icon: BarChart3,
+    id: 'profile',
+    label: 'Profile',
+    path: '/profile',
+    description: 'View your account profile and workspace summary.',
+    icon: User,
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    path: '/settings',
+    description: 'Manage appearance, preferences, and workspace configuration.',
+    icon: Settings,
   },
 ] as const
 
-export const settingsNavItem: NavRouteConfig = {
-  id: 'settings',
-  label: 'Settings',
-  path: '/settings',
-  description: 'Manage appearance, preferences, and workspace configuration.',
-  icon: Settings,
-}
+export const allRouteConfigs: readonly NavRouteConfig[] = primaryNavItems
 
-export const profileNavItem: NavRouteConfig = {
-  id: 'profile',
-  label: 'Profile',
-  path: '/profile',
-  description: 'View your account profile and workspace summary.',
-  icon: User,
-}
-
-export const allRouteConfigs: readonly NavRouteConfig[] = [
-  ...primaryNavItems,
-  settingsNavItem,
-  profileNavItem,
-]
+export const profileNavItem: NavRouteConfig = primaryNavItems.find((item) => item.id === 'profile')!
 
 export function isRouteActive(item: NavRouteConfig, pathname: string): boolean {
   const normalized = pathname !== '/' ? pathname.replace(/\/+$/, '') : '/'

@@ -16,7 +16,7 @@ export function MobileNavigation() {
     <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <SheetContent
         side="left"
-        className="w-[min(85vw,18rem)] border-border bg-surface p-6 text-foreground lg:hidden"
+        className="w-[min(85vw,18rem)] border-border bg-sidebar p-5 text-foreground lg:hidden"
       >
         <SheetHeader className="sr-only">
           <SheetTitle>Workspace navigation</SheetTitle>
