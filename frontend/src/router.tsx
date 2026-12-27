@@ -1,16 +1,31 @@
+import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 
 import App from '@/App'
 import { allRouteConfigs } from '@/config/navigation'
-import { ActivityPage } from '@/pages/ActivityPage'
-import { AnalyticsPage } from '@/pages/AnalyticsPage'
-import { CalendarPage } from '@/pages/CalendarPage'
+import {
+  ActivityPage,
+  AnalyticsPage,
+  CalendarPage,
+  NotesPage,
+  TasksPage,
+} from '@/config/routePages'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RoutePlaceholder } from '@/pages/RoutePlaceholder'
-import { TasksPage } from '@/pages/TasksPage'
 
-const dedicatedRouteIds = new Set(['dashboard', 'tasks', 'activity', 'analytics', 'calendar'])
+function withRouteSuspense(node: ReactNode) {
+  return <Suspense fallback={null}>{node}</Suspense>
+}
+
+const dedicatedRouteIds = new Set([
+  'dashboard',
+  'tasks',
+  'activity',
+  'analytics',
+  'calendar',
+  'notes',
+])
 const placeholderRoutes = allRouteConfigs.filter((route) => !dedicatedRouteIds.has(route.id))
 
 export const router = createBrowserRouter([
@@ -28,19 +43,23 @@ export const router = createBrowserRouter([
       },
       {
         path: 'tasks',
-        element: <TasksPage />,
+        element: withRouteSuspense(<TasksPage />),
       },
       {
         path: 'activity',
-        element: <ActivityPage />,
+        element: withRouteSuspense(<ActivityPage />),
       },
       {
         path: 'analytics',
-        element: <AnalyticsPage />,
+        element: withRouteSuspense(<AnalyticsPage />),
       },
       {
         path: 'calendar',
-        element: <CalendarPage />,
+        element: withRouteSuspense(<CalendarPage />),
+      },
+      {
+        path: 'notes',
+        element: withRouteSuspense(<NotesPage />),
       },
       ...placeholderRoutes.map((route) => ({
         path: route.path.replace(/^\//, ''),

@@ -33,6 +33,32 @@
   --shadow-none: none;
   --shadow-xs: 0 1px 2px rgba(32, 40, 32, 0.04);
   --shadow-overlay: 0 10px 28px -12px rgba(32, 40, 32, 0.16);
+
+  /* Custom Scrollbar (light mode: light green -> green -> charcoal) */
+  --scrollbar-track: #e4eae1;
+  --scrollbar-thumb: linear-gradient(to bottom, #a1f2bd 0%, #399c62 52%, #242b26 100%);
+  --scrollbar-thumb-h: linear-gradient(to right, #a1f2bd 0%, #399c62 52%, #242b26 100%);
+  --scrollbar-thumb-hover: linear-gradient(to bottom, #b8f7ce 0%, #2fb368 50%, #1e2821 100%);
+  --scrollbar-thumb-active: linear-gradient(to bottom, #8affad 0%, #22c55e 52%, #14532d 100%);
+  --scrollbar-ff-thumb: #399c62;
+
+  /* Sticky Note Color Presets (light mode: muted, eye-friendly tints) */
+  --note-swatch-default: #8f9b8f;
+  --note-sage-bg: #e7f0e6;
+  --note-sage-border: #b6ceb7;
+  --note-sage-accent: #16a34a;
+  --note-amber-bg: #f4eee0;
+  --note-amber-border: #d9c89f;
+  --note-amber-accent: #b45309;
+  --note-sky-bg: #e7eff4;
+  --note-sky-border: #b5cad7;
+  --note-sky-accent: #0369a1;
+  --note-rose-bg: #f3e9e9;
+  --note-rose-border: #d6b8b8;
+  --note-rose-accent: #be123c;
+  --note-lavender-bg: #ede9f4;
+  --note-lavender-border: #c5b8d8;
+  --note-lavender-accent: #6d28d9;
 }
 
 :root[data-theme='dark'] {
@@ -66,4 +92,30 @@
   --shadow-none: none;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-overlay: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+
+  /* Custom Scrollbar (dark mode: deep black -> green -> light green) */
+  --scrollbar-track: #141414;
+  --scrollbar-thumb: linear-gradient(to bottom, #101510 0%, #24c66b 52%, #8affad 100%);
+  --scrollbar-thumb-h: linear-gradient(to right, #101510 0%, #24c66b 52%, #8affad 100%);
+  --scrollbar-thumb-hover: linear-gradient(to bottom, #19221a 0%, #34d97b 50%, #a7ffc2 100%);
+  --scrollbar-thumb-active: linear-gradient(to bottom, #22c55e 0%, #44e588 52%, #c2ffd6 100%);
+  --scrollbar-ff-thumb: #24c66b;
+
+  /* Sticky Note Color Presets (dark mode: deep, restrained charcoal tints) */
+  --note-swatch-default: #737373;
+  --note-sage-bg: #131c15;
+  --note-sage-border: #27422d;
+  --note-sage-accent: #22c55e;
+  --note-amber-bg: #1d1810;
+  --note-amber-border: #4a3a1e;
+  --note-amber-accent: #f59e0b;
+  --note-sky-bg: #11181f;
+  --note-sky-border: #243b4e;
+  --note-sky-accent: #38bdf8;
+  --note-rose-bg: #1d1315;
+  --note-rose-border: #4a2a31;
+  --note-rose-accent: #fb7185;
+  --note-lavender-bg: #171320;
+  --note-lavender-border: #3a2d52;
+  --note-lavender-accent: #a78bfa;
 }

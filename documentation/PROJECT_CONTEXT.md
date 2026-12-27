@@ -29,7 +29,7 @@
     - **Multiple tags per task:** `tags?: string[]` architecture, display (Dashboard, My Tasks, Details, Calendar), search, filters, and persistence across edits/refresh/recurrence are retained. As of 2026-12-23, the Tags input and preset buttons were removed from `TaskFormDialog` to keep task creation compact; omitting `tags` on submit preserves existing task tags untouched.
     - **Create Task date/time defaults:** New tasks automatically default missing `dueDate` and `dueTime` to the user's current local date (`YYYY-MM-DD`) and local time (`toLocalTime24`, fallback evaluated at submit time if cleared). Calendar creation preserves the selected calendar date as `defaultDueDate`. Editing existing tasks never replaces missing dates or times.
     - **Task lifecycle statuses:** `Pending`, `Completed`, `Missed` (recurring expiry history), and derived `Overdue` (computed from due date + completion state, never stored as an unrelated permanent status)
-  - Sticky notes
+  - Sticky notes (see **Section 2A. Sticky Notes Functional & Layout Specification** below for the approved section order, shared task synchronization, numbered-list editor rules, and deferred desktop shortcut)
   - Reminders
   - Calendars
   - Productivity analytics
@@ -39,12 +39,52 @@
 - Detailed user flows, acceptance criteria, and MVP vs. post-MVP scope: *Pending Specification*
 - Non-functional requirements (performance, security, accessibility): *TBD*
 
+### 2A. Approved Sticky Notes Functional & Layout Specification
+
+> **Status:** Approved and **completed** on `/notes` (**Sprint 3 — Days 11–15 completed 2026-12-25**). Exact 2-section layout, shared `taskService` sync, structured `noteBlocks.ts` numbered-list editor, interactive Note Canvas (drag/reposition, independent resize, 6-color palette, pin/unpin), lightweight groups (`General` default + custom groups), decoupled search/filtering (`noteSearchService.ts`), versioned `stikin-notes-v1` v2 local persistence, per-note reminders & scheduling (`noteReminders.ts`, `notificationAdapter.ts`, global `NoteReminderHost`), mobile/tablet UX polish, WCAG 2.2 AA accessibility hardening, and route-level code splitting are live; Windows Electron global shortcut remains deferred.
+
+#### Exact Section Order *(updated 2026-12-23)*
+The main Sticky Notes experience (`/notes`) renders these two sections in this **exact top-to-bottom order** (no separate "Today's Sticky Note" section above Daily Active Tasks):
+
+1. **A. Daily Active Tasks**
+   - Display active tasks due on the **current local calendar date** only (strictly exclude tomorrow's and yesterday's tasks; no UTC date drift).
+   - Consume the **existing shared `taskService`** as the single source of truth — **never** duplicate task records or maintain a separate task copy.
+   - Every task provides a working completion checkbox allowing users to **complete and reopen** tasks directly from Sticky Notes.
+   - Completion/reopen changes synchronize **immediately** with **My Tasks**, **Dashboard**, and **Calendar**.
+   - Clearly distinguish completed and pending tasks visually and accessibly.
+
+2. **B. My Notes** *(immediately BELOW Daily Active Tasks — unified expandable/collapsible accordion)*
+   - Expandable and collapsible accordion card (collapsed by default to stay compact; shows note count & preview when collapsed).
+   - Contains **all independent sticky notes** inside the interactive **`NoteCanvas`** (reusing `noteService.ts` / `NoteStorageAdapter`, with Create, Edit, Delete confirmation, empty state, **drag & reposition**, **independent width/height resize**, **6-color muted theme-aware palette**, **pin/unpin prioritization**, **Arrange** reset, **lightweight groups** with safe deletion into `General`, **debounced search + color/pin/group filtering**, and **per-note reminders & scheduling** — creating a note auto-expands `My Notes`).
+   - Also contains the structured **Quick pad** writing area with ordinary paragraphs, **numbered-list editor**, and **automatic saving**.
+   - Preserves all notes and writing-pad content across collapsing, reopening, and refreshes.
+
+#### Numbered-List Editor Requirements (`My Notes`)
+- Includes a **numbered-list toolbar button** that activates numbered-list mode.
+- Pressing **Enter** inside a numbered item automatically creates the next numbered paragraph.
+- Pressing **Enter twice** exits numbered-list mode back to ordinary paragraph editing.
+- Pressing **Backspace** on an empty numbered paragraph exits numbered-list mode.
+- List numbering updates accurately when items are edited, inserted, or removed.
+- Preserves ordinary paragraph editing alongside numbered lists.
+- **Editor architecture:** Do **not** model the entire note as one unstructured plain-text string if that prevents reliable list editing — use a maintainable, structured block/list editor architecture extensible for future rich-text features.
+
+#### Persistence & Synchronization
+- Each sticky note has an independent identity, content, metadata, group assignment, and canvas layout persisted in a single versioned `localStorage` envelope (`stikin-notes-v1`, `schemaVersion: 2`) with automatic migration from legacy bare v1 arrays and partial-corruption sanitization (zero second note store).
+- `Daily Active Tasks` store/render **references** to existing `taskService` records — zero duplicated task data.
+- Storage remains modular behind `NoteStorageAdapter` so a future **Spring Boot REST API** and cloud synchronization can swap in seamlessly.
+- Preserve offline-first readiness for the future Electron desktop application (local SQLite persistence + sync queue).
+
+#### Deferred Windows Desktop Global Shortcut (Future Feature — NOT Sprint 3)
+- After the **Electron** Windows desktop application is built, implement a configurable global keyboard shortcut that quickly creates a new note under **Today's Sticky Note**.
+- **Do NOT** implement this global shortcut in the browser version.
+- **Do NOT** add Electron or desktop dependencies during Sprint 3.
+
 ---
 
 ## 3. Architecture (Frontend, Backend, Desktop)
 
 ### Frontend (`frontend/`)
-- **Verified state:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + shadcn/ui (10 standardized components + custom `CustomSelect`, `DatePicker`, `TimePicker`) + React Router + Zustand + ESLint + Prettier + centralized design system & theme foundation + modular **Application Shell and Navigation** + functional **Dashboard Overview** + full **My Tasks** CRUD, smart priority-dependent recurring tasks, `Low`/`Medium`/`High`/`Critical` priorities, multi-tag support, and **Day 9** decoupled search/filtering/sorting/grouping + functional **Calendar View** (`/calendar` with Month, Week, and Day agenda views reusing `taskService`, `TaskFormDialog`, `TaskDetailsDialog`, and `DeleteTaskDialog`). Placeholder pages remain for `/notes`, `/achievements`, `/profile`, and `/settings`, plus `NotFoundPage` for unknown routes.
+- **Verified state:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + shadcn/ui (10 standardized components + custom `CustomSelect`, `DatePicker`, `TimePicker`) + React Router + Zustand + ESLint + Prettier + centralized design system & theme foundation + modular **Application Shell and Navigation** + functional **Dashboard Overview** + full **My Tasks** CRUD, smart priority-dependent recurring tasks, `Low`/`Medium`/`High`/`Critical` priorities, multi-tag support, and **Day 9** decoupled search/filtering/sorting/grouping + functional **Calendar View** (`/calendar` with Month, Week, and Day agenda views) + **Sprint 3 Day 11 Sticky Notes** (`/notes` with CRUD, confirmation dialog, responsive card/grid board, and modular `noteService.ts` / `NoteStorageAdapter`). Placeholder pages remain for `/achievements`, `/profile`, and `/settings`, plus `NotFoundPage` for unknown routes.
 - **Planned architecture:** Responsive web app optimized for desktop and mobile, using React Router, Zustand, Framer Motion, and Lucide React.
 - **Modular search service (implemented local adapter, backend-ready):** The frontend search UI communicates exclusively through the decoupled `services/taskSearchService.ts` contract (`SyncSearchAdapter` / `AsyncSearchAdapter`). Currently, search, multi-facet filtering, sorting, and grouping run locally against immutable snapshots from `taskService`; in the backend integration phase, the adapter will call Spring Boot REST search endpoints backed by **Elasticsearch** for tasks and sticky notes without rewriting UI components.
 
@@ -231,7 +271,10 @@ stikIn/
 
 ## 11. Future Features
 
-*Pending Specification — post-MVP ideas, roadmap backlog, and planned extensions to be documented here.*
+- **Windows Desktop Global Quick-Note Shortcut (Deferred until Electron Sprint):** Configurable global keyboard shortcut to quickly create a new note under **Today's Sticky Note** (not implemented in browser/Sprint 3; zero Electron dependencies during Sprint 3).
+- **Custom Category & Tag Management in Settings:** Deferred to a future Settings phase.
+- **Drag-and-Drop Calendar Rescheduling:** Deferred beyond Sprint 2.
+- *Additional post-MVP ideas and backlog items: Pending Specification.*
 
 ---
 
@@ -291,3 +334,9 @@ At the end of every development session, report:
 | 2026-12-22 | Official Brand Logo & Favicon Identity: Replaced legacy Vite purple lightning favicon and generic Lucide `StickyNote` sidebar mark with the approved StikIn vector logo (`favicon.svg`), full PNG matrix (`16`–`512px`), `favicon.ico`, `apple-touch-icon.png`, and `site.webmanifest`. | Establish the permanent official StikIn visual identity across web, PWA, and future desktop builds. |
 | 2026-12-22 | Sprint 2 — Day 8 (Task Metadata & Future Elasticsearch Decision): Standardized 4 built-in priorities to `Low`, `Medium`, `High`, `Critical` (keeping `'easy'` as legacy alias), added distinct `critical` Badge variant & shared `taskMetadata.ts`, added multiple case-insensitively deduplicated `tags?: string[]` with `TaskTagsInput` and consistent display across Dashboard/My Tasks/Details/recurrence, and approved **Elasticsearch** (behind Spring Boot & a modular frontend search service) for future task/sticky-note search, indexing, filtering, and advanced queries. | Complete Day 8 metadata foundation without overbuilding Settings screens or backend infrastructure, and lock in scalable search architecture ahead of Day 9+ and backend sprints. |
 | 2026-12-22 | Sprint 2 — Day 10 (Calendar View): Implemented `/calendar` (`CalendarPage.tsx`) with modular `features/calendar/` (`MonthView`, `WeekView`, `DayAgendaView`, `CalendarTaskChip`, pure local-date `calendarUtils.ts`) and optional `defaultDueDate` prefill in `TaskFormDialog`. Reuses `taskService`, `TaskDetailsDialog`, `DeleteTaskDialog`, and `taskMetadata.ts` with zero new dependencies. | Complete Sprint 2 core productivity loop across Dashboard, My Tasks, Activity, Analytics, and Calendar with full local-calendar accuracy and responsive mobile agenda fallbacks. |
+| 2026-12-23 | Sprint 3 — Day 11 (Sticky Notes CRUD & Board): Approved Sprint 3 Sticky Notes roadmap (Days 11–15) and implemented `/notes` (`NotesPage.tsx`) with `features/notes/` (`NoteCard`, `NoteFormDialog`, `DeleteNoteDialog`, starter mock data, types) and decoupled `services/noteService.ts` (`NoteStorageAdapter` contract, `stikin-notes-v1`, self-healing JSON, duplicate-ID guard, cross-tab sync, `useNotes` hook). Appearance/pinning, drag/resize, and organization/search intentionally deferred to Days 12–14. | Establish a clean, backend-ready Sticky Notes foundation while keeping Day 11 focused and modular. |
+| 2026-12-23 | Approved Sticky Notes Requirements & Official ClickUp Sprint 3 Alignment (Docs Only): Documented exact section order (**Today's Sticky Note → Daily Active Tasks → My Notes** collapsible), structured numbered-list editor rules, shared `taskService` sync (no duplicate task data), deferred Electron global quick-note shortcut, and aligned Sprint 3 roadmap with the 5 official ClickUp titles. No code modified in this documentation update. | Ensure `PROJECT_CONTEXT.md`, `DEVELOPMENT_ROADMAP.md`, and `IMPLEMENTATION_LOG.md` match the approved product design and official ClickUp Sprint 3 schedule before continuing implementation. |
+| 2026-12-23 | Sprint 3 — Day 12 (Add Note Canvas Interactions): Extended `StickyNoteRecord` / `NoteStorageAdapter` with optional `color`, `pinned`, and `layout` (`x`, `y`, `width`, `height`); added 6 muted theme-aware CSS-variable note presets in `theme.css` (`noteColors.ts`, all WCAG AA `>= 4.92:1` muted / `>= 12.67:1` text); built `NoteCanvas.tsx`, `NoteColorPicker.tsx`, and `noteLayout.ts` with pointer-captured mouse+touch drag/reposition (`4px` threshold, canvas bounds clamping), independent resize (`se`/`e`/`s` + keyboard arrows, `210×148` minimum, scrollable body preventing clipping), pin/unpin ordering & badge, and `Arrange` reset. Zero new dependencies or Electron code. | Deliver responsive, accessible, backend-ready sticky-note canvas interactions inside the unified `My Notes` accordion without creating a duplicate storage system. |
+| 2026-12-23 | Sprint 3 — Day 13 (Add Note Organization & Local Persistence): Upgraded `stikin-notes-v1` to `schemaVersion: 2` envelope (`{ schemaVersion, notes, groups }`) with automatic migration from legacy v1 bare arrays and non-destructive partial-corruption recovery; added lightweight groups (`General` default, non-deletable + custom groups with create/rename/delete reassigning notes safely to `General`, preserving layouts/metadata); built decoupled `noteSearchService.ts` (multi-token case-insensitive search across note title, content, and `Quick pad` numbered-list items + composable group/color/pin filters, non-mutating) and compact `NoteToolbar`, `NoteGroupBar`, `NoteGroupDialog`, and 1-click move-to-group menu on `NoteCard`. Fixed tablet reflow overlap in `resolveCanvasLayouts`. Zero new dependencies, backend, MongoDB, Elasticsearch, or Electron code. | Prepare durable, sync-ready local note organization & search inside the single `NoteStorageAdapter` boundary while keeping `My Notes` compact and clutter-free. |
+| 2026-12-24 | Sprint 3 — Day 14 (Add Note Reminders & Scheduling): Embedded optional `NoteReminder` metadata (`scheduledAt` UTC ISO, preserved `localDate`/`localTime` for DST safety, `scheduleId`, `notifiedAt`, `dismissedAt`) on `StickyNoteRecord` inside the existing `stikin-notes-v1` v2 envelope; built pure `noteReminders.ts`, decoupled `notificationAdapter.ts` (explicit user opt-in only, tag deduplication, Electron-ready boundary), global `NoteReminderHost` in `AppLayout` (missed-on-reopen detection, `visibilitychange`/`focus`/10s checks, idempotent notify-before-send, graceful in-app toast fallback), and compact `NoteReminderPopover` reusing `DatePicker`/`TimePicker` with quick presets & status pills. Zero new packages, backend APIs, or Electron code. | Deliver reliable browser-side note reminders without duplicating storage or falsely claiming closed-browser delivery. |
+| 2026-12-25 | Sprint 3 — Day 15 (Mobile Note UX & Complete Sprint 3 QA): Polished mobile/tablet touch targets (`size-8 sm:size-7`), fixed mobile footer `Delete`/resize-grip clearance (`pr-8 sm:pr-6`), wrapped group pills in `NoteGroupBar` (removing mobile horizontal scrollbar), prevented `My Notes` header wrap at `320px` (compact `🔔 1` badge `< 420px`), improved ARIA (`role="group"` + `aria-pressed` on `NoteGroupBar`, `aria-roledescription="resize handle"`, `role="status"` on due/overdue pills, keyboard `scroll-mt-20 scroll-mb-24`), added `max-h` scrolling to `NoteReminderPopover` & `NoteReminderHost`, guarded `15s` `nowMs` polling to run only with active reminders, and added safe route-level code splitting via `config/routePages.tsx` (initial bundle `697.60 kB` → `574.03 kB`). Full Sprint 3 QA verified (`145/145` unit, `38/38` live Chrome across Days 11–15, 7 viewports). | Complete Sprint 3 with a stable, accessible, responsive Sticky Notes experience ready for the end-of-Sprint-3 GitHub checkpoint review. |

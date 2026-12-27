@@ -19,12 +19,12 @@
 | --- | --- | --- | --- | --- |
 | Sprint 1 | Days 1–5 | Foundation, architecture & core setup | `Completed` | 5 / 5 days |
 | Sprint 2 | Days 6–10 | Dashboard functionality, Task CRUD, Metadata, Search/Filter/Sort/Group & Calendar View | `Completed` | 5 / 5 days |
-| Sprint 3 | Days 11–15 | *Pending Specification* | `Not Started` | 0 / 5 days |
+| Sprint 3 | Days 11–15 | Sticky Notes (ClickUp Sprint 3 Schedule) | `Completed` | 5 / 5 days |
 | Sprint 4 | Days 16–20 | *Pending Specification* | `Not Started` | 0 / 5 days |
 | Sprint 5 | Days 21–25 | *Pending Specification* | `Not Started` | 0 / 5 days |
 | Sprint 6 | Days 26–30 | *Pending Specification* | `Not Started` | 0 / 5 days |
 
-**Overall Progress:** 10 / 30 working days completed (**Sprint 1 & Sprint 2 Completed & Regression Audit Passed**; ready for **end-of-Sprint-2 GitHub checkpoint**, then `Sprint 3 — Day 11`).
+**Overall Progress:** 15 / 30 working days completed (**Sprint 1, Sprint 2 & Sprint 3 Completed**; Sprint 3 awaiting authorized GitHub checkpoint before Sprint 4).
 
 > **Sprint 1 QA Status (2026-12-22):** `PASS` — Verified via static checks (`lint`, `format:check`, `build`), `.gitignore` check, blended WCAG AA contrast audit, and live headless Chrome (`Chrome/159.0.8154.108` via CDP) across 6 viewports (`1440×900`, `1280×800`, `1024×768`, `768×1024`, `390×844`, `320×700`), all 10 routes, light/dark themes, migration, mobile drawer, quick actions, console errors (`0`), and 12 screenshots. Two real defects caught and fixed (`SidebarItem` `aria-current="page"` on `/` and blended-alpha WCAG AA contrast ratios). Ready for GitHub checkpoint review (no commit created yet).
 
@@ -58,16 +58,20 @@
 
 ---
 
-## Sprint 3 (Days 11–15) — *Pending Specification*
-**Sprint Status:** `Not Started`
+## Sprint 3 (Days 11–15) — Sticky Notes (Official ClickUp Schedule)
+**Sprint Status:** `Completed`
+
+> **Implementation Note (2026-12-23):** Sprint 3 titles below match the official ClickUp schedule verbatim. **Day 11 — Sticky Note CRUD** is implemented and QA-verified with the corrected 2-section **Daily Active Tasks → My Notes** layout (all independent sticky notes + numbered-list Quick pad unified inside the collapsible `My Notes` accordion; no separate `Today's Sticky Note` section).
+>
+> **Deferred Desktop Feature (NOT Sprint 3):** Configurable Electron Windows global shortcut to quickly create a note under **Today's Sticky Note** (zero Electron dependencies during Sprint 3).
 
 | Day | Objective | Expected Deliverables | Dependencies | Status |
 | --- | --- | --- | --- | --- |
-| Day 11 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
-| Day 12 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
-| Day 13 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
-| Day 14 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
-| Day 15 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
+| Day 11 | Sticky Note CRUD | Multiple independent notes (titles, content, modular `NoteStorageAdapter` persistence); **exact layout order:** **A. Today's Sticky Note**, **B. Daily Active Tasks** (current local date only, live `taskService` single source of truth, working complete/reopen checkboxes syncing with My Tasks/Dashboard/Calendar, zero duplicate tasks), **C. My Notes** (always **below** Daily Active Tasks, collapsible accordion/dropdown, autosave, structured `noteBlocks.ts` **numbered-list editor** with toolbar button, Enter continuation, double-Enter & empty-Backspace exit, dynamic renumbering); `format:check`, `lint`, `build`, `qa-noteblocks-unit.mjs` (`10/10`), Sprint 2 unit suites (`46/46`, `43/43`, `25/25`), and live Chrome `qa-day11.mjs` (`9/9`) + `qa-notes-v2.mjs` (`5/5`, `0` console errors/warnings/exceptions) | Sprint 2 — Day 10 | `Completed` |
+| Day 12 | Add Note Canvas Interactions | Interactive `NoteCanvas` (`noteLayout.ts`, `NoteColorPicker.tsx`, upgraded `NoteCard.tsx`): mouse + touch drag/reposition with `4px` threshold & bounds clamping, independent width/height resize (`se`/`e`/`s` + keyboard arrows, `210×148` min, internal scroll preventing clipping), 6 muted theme-aware preset colors (`theme.css` + `noteColors.ts`, WCAG AA `>= 4.92:1` muted / `>= 12.67:1` text), pin/unpin prioritization + `"Pinned"` badge + `Arrange` reset; backwards-compatible optional `color`/`pinned`/`layout` on `StickyNoteRecord` & `noteService.ts`; preserved 2-section layout, `Quick pad`, live `Daily Active Tasks` sync, and custom gradient scrollbar; `format:check`, `lint`, `build`, unit suites (`8/8`, `10/10`, `46/46`, `43/43`, `25/25`), and live Chrome `qa-day12.mjs` (`11/11 PASS`, `0` console errors/warnings/exceptions) | Sprint 3 — Day 11 | `Completed` |
+| Day 13 | Add Note Organization & Local Persistence | Lightweight note groups (`noteGroups.ts`, `NoteGroupBar.tsx`, `NoteGroupDialog.tsx`, 1-click move-to-group on `NoteCard`, non-deletable `General` default, safe group deletion moving notes to `General` with layouts/metadata intact); decoupled `noteSearchService.ts` (debounced multi-token partial search across title, content, and `Quick pad` numbered-list items + composable group/color/pin filters + `Clear filters` + empty search state, zero mutation); durable versioned `stikin-notes-v1` v2 envelope (`{ schemaVersion: 2, notes, groups }`) with automatic v1 bare-array migration, partial-corruption sanitization & duplicate-ID dedup; responsive tablet reflow overlap fix in `resolveCanvasLayouts`; `format:check`, `lint`, `build`, unit suites (`6/6`, `8/8`, `10/10`, `46/46`, `43/43`, `25/25`), and live Chrome `qa-day13.mjs` (`8/8 PASS`) + `qa-day12.mjs` (`11/11 PASS`, `0` console errors/warnings/exceptions) | Sprint 3 — Day 12 | `Completed` |
+| Day 14 | Add Note Reminders & Scheduling | Embedded `NoteReminder` metadata inside existing `stikin-notes-v1` v2 envelope (`scheduledAt` UTC ISO, DST-safe `localDate`/`localTime`, `scheduleId`, `notifiedAt`, `dismissedAt`); pure `noteReminders.ts` (validation rejecting invalid/past/DST-gap times, `upcoming`/`due`/`overdue`/`dismissed` status, missed-on-reopen detection, local formatting, quick presets); decoupled `notificationAdapter.ts` (explicit opt-in permission only, OS tag dedup, Electron-ready); global `NoteReminderHost` in `AppLayout` (10s interval, `visibilitychange`, `focus`, mount catch-up, idempotent mark-before-send, graceful in-app fallback banner with `Open Notes`/`Dismiss`/`Dismiss all`); compact `NoteReminderPopover` reusing `DatePicker`/`TimePicker` + card status pills + collapsed header attention badge; `format:check`, `lint`, `build`, unit suites (`7/7`, `6/6`, `8/8`, `10/10`, `46/46`, `43/43`, `25/25`), and live Chrome `qa-day14.mjs` (`7/7`), `qa-day13.mjs` (`8/8`), `qa-day12.mjs` (`11/11`, `0` console errors/warnings/exceptions) | Sprint 3 — Day 13 | `Completed` |
+| Day 15 | Mobile Note UX & Sprint 3 QA | Mobile/tablet polish across `320`–`1440px` (`size-8 sm:size-7` touch targets, `pr-8 sm:pr-6` clearing mobile Delete/resize-grip collision, wrapped `NoteGroupBar` removing mobile horizontal scrollbar, single-line `My Notes` header at `320px` with compact `< 420px` badge, scrollable `NoteReminderPopover`/`NoteReminderHost`, keyboard `scroll-mt-20 scroll-mb-24`); ARIA hardening (`role="group"`+`aria-pressed` on `NoteGroupBar`, `aria-roledescription="resize handle"`, `role="status"` on due/overdue pills); conditional `15s` reminder ticker; route-level code splitting via `config/routePages.tsx` (`index` `697.60 kB` → `574.03 kB`, `NotesPage` `59.76 kB`); `format:check`, `lint`, `build`, all 7 unit suites (`145/145 PASS`), and all 5 live Chrome suites (`qa-notes-v3` `5/5`, `qa-day12` `11/11`, `qa-day13` `8/8`, `qa-day14` `7/7`, `qa-day15` `7/7` — `0` console errors/warnings/exceptions) | Sprint 3 — Day 14 | `Completed` |
 
 ---
 
@@ -120,6 +124,7 @@
 
 ## Upcoming Development Objectives
 
-1. Run **independent Sprint 2 regression review** across Days 6–10 and create the **end-of-Sprint-2 GitHub checkpoint** commit/push (once approved by project owner).
-2. Begin **Sprint 3 — Day 11** once specified.
-3. Populate Sprint 3–6 daily objectives, deliverables, and dependencies as confirmed.
+1. Review Sprint 3 deliverables and authorize the **end-of-Sprint-3 GitHub checkpoint** commit/push (no commit or push performed yet).
+2. Define Sprint 4 objectives before starting **Sprint 4 — Day 16**.
+2. Keep Sprint 3 changes uncommitted locally until **end of Sprint 3** (Days 11–15 + full Sprint 3 QA), when the Sprint 3 GitHub checkpoint will be created.
+3. Populate Sprint 4–6 daily objectives, deliverables, and dependencies as confirmed.

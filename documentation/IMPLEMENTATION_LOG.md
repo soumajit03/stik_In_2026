@@ -1988,3 +1988,577 @@ Full independent regression audit of **Sprint 2 (Days 6–10)** before committin
 
 ### Git Status
 - **No Git commit or push occurred. Sprint 3 has not been started.**
+
+
+---
+
+## Development Session — 2026-12-23 (Sprint 3 — Day 11: Sticky Notes CRUD & Board)
+
+### Current Sprint and Day
+Sprint 3 — Day 11 (Sticky Notes CRUD & Board) — **Completed**
+
+### Completed Work
+- **Roadmap Updated:** Populated approved Sprint 3 Sticky Notes plan (Days 11–15) in `documentation/DEVELOPMENT_ROADMAP.md` without altering any other sprint.
+- **Data Model & Backend-Ready Storage (`frontend/src/features/notes/` + `frontend/src/services/noteService.ts`):**
+  - Defined `StickyNoteRecord`, `CreateNoteInput`, `UpdateNoteInput`, and decoupled `NoteStorageAdapter` contract ready for future Spring Boot REST + cloud sync replacement.
+  - Implemented `localNoteStorageAdapter` (`stikin-notes-v1`): UUID/fallback IDs, self-healing malformed JSON, duplicate-ID validation, `try/catch` in-memory fallback, single module-level `storage` listener for cross-tab sync (cleaned up when subscribers reach zero), and `NoteValidationError`.
+  - Created starter seed (`notesMockData.ts`) and `useSyncExternalStore` hook (`hooks/useNotes.ts`).
+- **UI Components & Dedicated Page (`/notes`):**
+  - `NoteCard.tsx`: minimal StikIn card with subtle green top sticky-note accent bar, untitled fallback (`"Untitled note"`), `line-clamp-6 whitespace-pre-wrap break-words` overflow protection, timestamp, and accessible Edit/Delete buttons.
+  - `NoteFormDialog.tsx`: Create/Edit dialog with validation rejecting blank title+content, `aria-describedby={undefined}` in Create mode (zero Radix warnings), and `submittingRef` double-submit protection.
+  - `DeleteNoteDialog.tsx`: confirmation dialog (Cancel preserves note; Confirm removes permanently).
+  - `NotesPage.tsx`: responsive 1/2/3/4-column grid board with header count, `Create Note` CTA, clean empty state, `Escape` close & focus restoration (`lastTriggerRef.current = createBtnRef.current`), and internal desktop scrolling.
+  - Replaced `/notes` placeholder route in `router.tsx`; Dashboard `Create Note` Quick Action now navigates directly to the live board.
+- **Scope Discipline:** Drag-and-drop, resizing, pinning, note colors, organization/search, Electron windows, and cloud sync were intentionally NOT implemented (Days 12–14+).
+
+### Files Created or Modified
+- Created `frontend/src/features/notes/types/note.ts`
+- Created `frontend/src/features/notes/data/notesMockData.ts`
+- Created `frontend/src/services/noteService.ts`
+- Created `frontend/src/hooks/useNotes.ts`
+- Created `frontend/src/features/notes/components/NoteCard.tsx`
+- Created `frontend/src/features/notes/components/NoteFormDialog.tsx`
+- Created `frontend/src/features/notes/components/DeleteNoteDialog.tsx`
+- Created `frontend/src/pages/NotesPage.tsx`
+- Modified `frontend/src/router.tsx`
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Dependencies and Configuration Changes
+- No packages installed, removed, or upgraded.
+- No backend or Elasticsearch dependency added.
+- No Git commit or push performed (end-of-Sprint-3 checkpoint only).
+
+### Testing and Build Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2385` modules, `1.67s`; informational >500 kB chunk advisory)
+- `qa-recurrence.mjs`: **46/46 PASS**
+- `qa-search-unit.mjs`: **43/43 PASS**
+- `qa-calendar-unit.mjs`: **25/25 PASS**
+- Live Headless Chrome QA (`scratch/qa-day11.mjs`): **9/9 PASS** (`0` console errors, `0` warnings, `0` uncaught exceptions):
+  - Dashboard `Create Note` navigates to `/notes` with 3 starter notes.
+  - Empty note validation, `Escape` close, and focus restoration back to `Create Note`.
+  - Creating multiple independent notes including untitled and long unbroken content without horizontal overflow.
+  - Editing updates only the target note, preserves `createdAt`, bumps `updatedAt`, and leaves other notes untouched.
+  - Delete confirmation (`Cancel` preserves, `Confirm` permanently deletes across refresh).
+  - Malformed JSON self-healing & cross-tab `storage` event sync.
+  - Light/dark themes and responsive checks at `1440×900`, `1024×768`, `768×1024`, `390×844`, and `320×700`.
+  - Clean empty state when board has 0 notes.
+- **Screenshots Inspected:** `day11-notes-dark-1440.png`, `day11-form-dark-1440.png`, `day11-empty-dark-1440.png`, `day11-notes-light-1440.png`, `day11-notes-light-390.png`.
+
+### Issues and Remaining Limitations
+- Informational Vite >500 kB minified chunk advisory (`623.60 kB` / `187.56 kB` gzipped).
+- Pinning, colors (Day 12), drag/resize/position persistence (Day 13), and search/organization (Day 14) are intentionally deferred per roadmap.
+
+### Next Task
+**Sprint 3 — Day 12: Note Appearance & Pinning** (note colors, pin/unpin notes, visual improvements and note-card interactions).
+
+### Current Project Status
+- **Sprint:** Sprint 3 (`In Progress`, `1 / 5 days`)
+- **Day:** Day 11 (`Completed`)
+- **Overall progress:** `11 / 30` working days completed
+- **Next milestone:** `Sprint 3 — Day 12`
+
+
+---
+
+## Development Session — 2026-12-23 (Documentation Update: Approved Sticky Notes Requirements & ClickUp Schedule Alignment)
+
+### Type of Change
+**Documentation & Approved Requirements / Architecture Decision ONLY** — **No implementation code was modified.** The newly approved Sticky Notes sections and numbered-list editor described below have **NOT** been implemented yet (only the baseline `/notes` CRUD board exists from the earlier Day 11 session).
+
+### Decisions Recorded
+- **Exact Sticky Notes Section Order:**
+  1. **A. Today's Sticky Note** — dedicated section for today's sticky note; multiple independent notes retain independent IDs, titles, and content.
+  2. **B. Daily Active Tasks** — active tasks due on the current local calendar date only (excluding yesterday & tomorrow); uses existing shared **`taskService`** (no duplicate task data); working complete/reopen checkboxes syncing immediately across **My Tasks**, **Dashboard**, and **Calendar**; clear completed vs pending visual distinction.
+  3. **C. My Notes** *(explicitly ALWAYS below Daily Active Tasks)* — collapsible dropdown/accordion writing area with ordinary paragraphs, automatic saving, preserved content across collapse/reopen, compact default height.
+- **Structured Numbered-List Editor (`My Notes`):**
+  - Numbered-list toolbar toggle, `Enter` creates next numbered item, double `Enter` exits list mode, `Backspace` on an empty numbered item exits list mode, automatic renumbering when items are edited or removed, ordinary paragraphs preserved, maintainable structured block/list model extensible for future rich text.
+- **Persistence & Offline-First Architecture:**
+  - Independent sticky-note identities and metadata via modular `NoteStorageAdapter` (ready for Spring Boot REST + cloud sync); Daily Active Tasks reference live `taskService` records only; offline-first desktop readiness preserved.
+- **Deferred Desktop Feature (NOT Sprint 3):**
+  - Configurable Windows **Electron** global keyboard shortcut to quickly create a note under **Today's Sticky Note** — deferred until Electron desktop development; no browser implementation or Electron dependencies in Sprint 3.
+- **Official ClickUp Sprint 3 Alignment:**
+  - `Day 11 — Sticky Note CRUD`
+  - `Day 12 — Add Note Canvas Interactions`
+  - `Day 13 — Add Note Organization & Local Persistence`
+  - `Day 14 — Add Note Reminders & Scheduling`
+  - `Day 15 — Mobile Note UX & Sprint 3 QA`
+
+### Files Modified
+- `documentation/PROJECT_CONTEXT.md` (Section 2 bullet, new Section 2A, Section 11 Future Features, Section 13 Change Log)
+- `documentation/DEVELOPMENT_ROADMAP.md` (Sprint Completion Overview, Overall Progress, Sprint 3 table aligned with official ClickUp titles & approved Day 11–15 requirements, Upcoming Development Objectives)
+- `documentation/IMPLEMENTATION_LOG.md` (this entry)
+
+### Verification
+- Confirmed **zero** application source files modified (only the 3 markdown files inside `documentation/`).
+- Confirmed all 3 documents agree on: **My Notes below Daily Active Tasks**, **shared `taskService` sync**, **complete numbered-list behavior**, **deferred Electron shortcut**, and **Sprint 3 Day 11 as the exact next task**.
+- **No Git commit or push performed.**
+
+### Next Task
+**Sprint 3 — Day 11: Sticky Note CRUD** (implement the newly approved **Today's Sticky Note → Daily Active Tasks → My Notes** layout, live shared task checkboxes, and structured numbered-list editor on top of the existing baseline `/notes` CRUD board).
+
+### Current Project Status
+- **Sprint:** Sprint 3 (`In Progress`, `0 / 5 days` complete under the updated Day 11 acceptance criteria)
+- **Day:** Day 11 (`In Progress` — baseline CRUD implemented; newly approved layout & editor pending implementation)
+- **Overall progress:** `10 / 30` working days completed
+- **Next milestone:** `Sprint 3 — Day 11`
+
+
+---
+
+## Development Session — 2026-12-23 (Sprint 3 — Day 11 Completed: Approved Sticky Notes Layout, Daily Active Tasks & Numbered-List Editor)
+
+### Current Sprint and Day
+Sprint 3 — Day 11 (`Sticky Note CRUD`) — **Completed**
+
+### Completed Work
+- **Exact Approved Layout on `/notes` (`NotesPage.tsx`):**
+  1. **A. Today's Sticky Note** — multiple independent sticky notes reusing `NoteCard`, `NoteFormDialog`, `DeleteNoteDialog`, `useNotes()`, and `noteService.ts` (`NoteStorageAdapter`), with clean empty state.
+  2. **B. Daily Active Tasks** (`DailyActiveTasksSection.tsx`) — consumes `useTasks()` + `selectTodaysFocus(tasks)` (strictly today's local calendar date only; excludes yesterday & tomorrow; zero duplicate task records). Accessible complete/reopen toggles call `taskService.toggleTaskCompletion(task.id)` directly, synchronizing immediately across **Dashboard**, **My Tasks**, and **Calendar**.
+  3. **C. My Notes** (`MyNotesSection.tsx` — strictly **below** `Daily Active Tasks`) — collapsible accordion/dropdown (collapsed by default) with live autosave (`myNotesService.ts`, key `stikin-my-notes-v1`, self-healing JSON, cross-tab `storage` sync, in-memory fallback), preview summary & `"Saved"` badge when collapsed, and preserved content across collapse/reopen/refresh.
+- **Structured Numbered-List Editor (`noteBlocks.ts`):**
+  - Block-based model (`{ id, type: 'paragraph' | 'numbered', text }`), extensible for future rich text without fragile `contentEditable` hacks.
+  - `Numbered list` toolbar toggle button (`aria-pressed`), `Enter` splits/creates next numbered item, double `Enter` (Enter on empty numbered item) exits list mode to paragraph, `Backspace` on empty numbered item exits list mode, `Backspace` at caret `0` merges and dynamically renumbers contiguous runs, `ArrowUp`/`ArrowDown` block navigation.
+- **Deferred Scope Preserved:** Windows Electron global quick-note shortcut was **NOT** implemented and no Electron dependencies were added.
+
+### Files Created or Modified
+- Created `frontend/src/features/notes/utils/noteBlocks.ts`
+- Created `frontend/src/services/myNotesService.ts`
+- Created `frontend/src/features/notes/components/DailyActiveTasksSection.tsx`
+- Created `frontend/src/features/notes/components/MyNotesSection.tsx`
+- Modified `frontend/src/pages/NotesPage.tsx`
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Testing and Build Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2389` modules, `1.31s`; informational >500 kB chunk advisory)
+- `qa-noteblocks-unit.mjs`: **10/10 PASS**
+- `qa-recurrence.mjs`: **46/46 PASS**
+- `qa-search-unit.mjs`: **43/43 PASS**
+- `qa-calendar-unit.mjs`: **25/25 PASS**
+- Live Headless Chrome QA (`qa-notes-v2.mjs`): **5/5 PASS** (`0` console errors, `0` warnings, `0` uncaught exceptions):
+  - Verified exact DOM top order: `Today's Sticky Note` < `Daily Active Tasks` < `My Notes` (collapsed by default).
+  - Verified strict today-only task filtering (hides yesterday & tomorrow) + direct complete/reopen sync across Dashboard, My Tasks, and Calendar.
+  - Verified `My Notes` numbered-list keyboard behavior (`Numbered list` toggle, `Enter` → item `2.`, double `Enter` → exits to paragraph, `Backspace` on empty numbered item → exits to paragraph), collapsed preview + `"Saved"`, and refresh persistence.
+  - Light/dark themes and responsive checks at `1440×900`, `1024×768`, `768×1024`, `390×844`, and `320×700` passed with zero horizontal overflow.
+- **Screenshots Inspected:** `notes-v2-collapsed-dark-1440.png`, `notes-v2-editor-dark-1440.png`, `notes-v2-light-1440.png`, `notes-v2-mobile-390.png`.
+
+### Git Status
+- **No Git commit or push occurred. Day 12 has not been started.**
+
+### Next Task
+**Sprint 3 — Day 12: Add Note Canvas Interactions**
+
+### Current Project Status
+- **Sprint:** Sprint 3 (`In Progress`, `1 / 5 days`)
+- **Day:** Day 11 (`Completed`)
+- **Overall progress:** `11 / 30` working days completed
+- **Next milestone:** `Sprint 3 — Day 12`
+
+
+---
+
+## Development Session — 2026-12-23 (UI Correction: Sticky Notes Two-Section Layout)
+
+### Completed Work
+- Removed the separate **`Today's Sticky Note`** section from `NotesPage.tsx`.
+- Corrected `/notes` to **exactly two sections**:
+  1. **A. Daily Active Tasks** (first — live today-only tasks via `taskService`, complete/reopen checkboxes syncing across Dashboard, My Tasks, and Calendar; unchanged behavior).
+  2. **B. My Notes** (immediately below — unified collapsible accordion containing all existing independent sticky notes as `NoteCard`s with Create/Edit/Delete/empty state **plus** the structured `Quick pad` paragraph & numbered-list editor with autosave).
+- Reused existing `noteService.ts` (`stikin-notes-v1`), `myNotesService.ts` (`stikin-my-notes-v1`), `NoteCard`, `NoteFormDialog`, and `DeleteNoteDialog` — zero duplicate storage or note migration.
+- Controlled `expanded` state from `NotesPage.tsx` (collapsed by default; creating a note from the header auto-expands `My Notes`).
+
+### Files Modified
+- `frontend/src/features/notes/components/MyNotesSection.tsx`
+- `frontend/src/pages/NotesPage.tsx`
+- `documentation/PROJECT_CONTEXT.md`
+- `documentation/DEVELOPMENT_ROADMAP.md`
+- `documentation/IMPLEMENTATION_LOG.md`
+
+### Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2389` modules, `1.60s`)
+- Live Headless Chrome QA (`scratch/qa-notes-v3.mjs`): **5/5 PASS** (`0` console errors, `0` warnings, `0` uncaught exceptions):
+  - No `Today's Sticky Note` heading remains; `Daily Active Tasks` renders first and `My Notes` immediately below (collapsed default, count badge visible).
+  - Expanding `My Notes` displays all existing note cards; Create (auto-expands), Edit, Delete, `Quick pad` numbered-list (`Enter`, double `Enter`), collapse/reopen, and refresh persistence all verified.
+  - `Daily Active Tasks` completion syncs across Dashboard, My Tasks, and Calendar.
+  - Empty state inside `My Notes`, light/dark themes, and mobile (`390×844`, `320×700`) verified with zero horizontal overflow.
+- **Screenshots Inspected:** `notes-v3-collapsed-dark-1440.png`, `notes-v3-expanded-dark-1440.png`, `notes-v3-empty-light-1440.png`, `notes-v3-mobile-light-390.png`.
+
+### Git Status
+- **No Git commit or push occurred. Day 12 has not been started.**
+
+
+---
+
+## Development Session — 2026-12-23 (Custom Theme-Aware Gradient Scrollbar & Reversed Direction)
+
+### Completed Work
+- Added theme-aware `7px` rounded custom gradient scrollbar in `frontend/src/styles/theme.css` and `frontend/src/index.css` (Firefox fallback scoped under `@supports (-moz-appearance: none)` so Chromium/Electron retain full gradient rendering; `.calendar-cell-scroll` explicitly preserves its `4px` neutral Month View cell thumb).
+- Reversed scrollbar gradient direction (`to bottom`):
+  - **Dark mode:** `#101510` → `#24C66B` → `#8AFFAD`
+  - **Light mode:** `#A1F2BD` → `#399C62` → `#242B26`
+- Verification passed (`format:check`, `lint`, `build`, `qa-custom-sb.mjs` + visual inspection of dark/light screenshots; Firefox not installed in this environment).
+
+
+---
+
+## Development Session — 2026-12-23 (Sprint 3 — Day 12: Add Note Canvas Interactions)
+
+### Current Sprint and Day
+Sprint 3 — Day 12 (`Add Note Canvas Interactions`) — **Completed**
+
+### Completed Work
+- **Extended Existing Note Data Model & Storage (Zero Duplicate Systems):**
+  - Added `NoteColorId`, `StickyNoteLayout` (`x`, `y`, `width`, `height`), and optional `color`, `pinned`, and `layout` fields on `StickyNoteRecord`, `CreateNoteInput`, and `UpdateNoteInput` (`frontend/src/features/notes/types/note.ts`) — fully backwards-compatible with Day 11 stored notes.
+  - Extended `NoteStorageAdapter` and `localNoteStorageAdapter` (`frontend/src/services/noteService.ts`) with `updateNoteLayout`, `resetAllLayouts`, `togglePinNote`, and `setNoteColor`. Pure drag/resize updates preserve the note's content `updatedAt` timestamp.
+- **Tasteful Theme-Aware Preset Palette (`noteColors.ts` + `styles/theme.css`):**
+  - Added 6 muted, eye-friendly sticky-note presets (`default`, `sage`, `amber`, `sky`, `rose`, `lavender`) with dedicated light and dark CSS variables in `frontend/src/styles/theme.css` (existing theme and scrollbar tokens untouched).
+  - Verified WCAG AA contrast `>= 4.5:1` for **all 6 colors in both themes** (light text `12.67`–`13.94:1`, muted `5.67`–`6.24:1`; dark text `15.99`–`16.90:1`, muted `4.92`–`5.20:1`).
+- **Compact Color Picker (`NoteColorPicker.tsx`):**
+  - Built on existing Radix `DropdownMenu` (viewport-aware portal, never clipped by card `overflow-hidden`, `radiogroup` keyboard accessibility, active checkmark indicator, auto-closes cleanly on swatch selection).
+- **Interactive Drag, Resize & Pinning (`noteLayout.ts`, `NoteCard.tsx`, `NoteCanvas.tsx`, `MyNotesSection.tsx`):**
+  - **Drag & reposition:** Dedicated `[data-drag-handle]` bar (`GripHorizontal`, `touch-none cursor-grab`) using pointer capture for smooth mouse and touch dragging with a `4px` activation threshold; interactive controls (`Pin`, `Color`, `Edit`, `Delete`, resize handles) stop propagation so accidental dragging never occurs. Clamps horizontally inside `[0, containerWidth - width]` and vertically `y >= 0`; canvas height hugs actual note bounds dynamically.
+  - **Independent resize:** Bottom-right corner grip (`se`), right edge (`e`), and bottom edge (`s`) supporting mouse, touch, and keyboard Arrow-key resizing (`16px` / `Shift+Arrow` `32px`), enforcing `MIN_NOTE_WIDTH = 210` and `MIN_NOTE_HEIGHT = 148`. Long note content scrolls cleanly inside the card body (`overflow-y-auto overscroll-contain`) without clipping.
+  - **Pin & unpin:** Toggleable `Pin` control (`aria-pressed`), `"Pinned"` pill badge, subtle green border ring, elevated `z-index`, and pinned-first layout ordering (`sortNotesPinnedFirst`). Includes `Arrange` button (`resetAllLayouts`) whenever custom positions exist.
+  - **Responsive mobile handling:** Uses freeform 2D canvas at `>= 520px` (desktop + tablet) and clean full-width pinned-first stacked cards with touch vertical height resizing at `< 520px` (`390×844`, `320×700`) with zero horizontal overflow and preserved desktop coordinates.
+- **Preserved Existing Requirements:** Two-section `/notes` layout (`Daily Active Tasks` → `My Notes` collapsed accordion), `Quick pad` numbered-list editor, live `taskService` synchronization, custom theme-aware gradient scrollbar, zero new dependencies, zero Electron code, deferred Windows global shortcut untouched.
+
+### Files Created or Modified
+- Created `frontend/src/features/notes/data/noteColors.ts`
+- Created `frontend/src/features/notes/utils/noteLayout.ts`
+- Created `frontend/src/features/notes/components/NoteColorPicker.tsx`
+- Created `frontend/src/features/notes/components/NoteCanvas.tsx`
+- Modified `frontend/src/features/notes/types/note.ts`
+- Modified `frontend/src/services/noteService.ts`
+- Modified `frontend/src/styles/theme.css`
+- Modified `frontend/src/features/notes/components/NoteCard.tsx`
+- Modified `frontend/src/features/notes/components/MyNotesSection.tsx`
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Dependencies and Configuration Changes
+- No npm packages installed, removed, or upgraded.
+- No Electron or backend dependencies added.
+- No Git commit or push performed (end-of-Sprint-3 checkpoint only).
+
+### Defects Found & Fixed During QA
+1. **Color picker menu remained open after selection:** Clicking a swatch changed the note color, but raw `<button>` elements inside Radix `DropdownMenu` did not auto-close the popover, intercepting subsequent clicks on another note's trigger. **Fix:** Controlled `open` state in `NoteColorPicker.tsx` and called `setOpen(false)` inside `onClick`.
+2. **QA script task-toggle selector:** Toggling the first pending task re-sorted it below remaining pending tasks, shifting positional `li button[aria-pressed]`. **Fix:** Verified completion state and Dashboard sync by matching the exact task title.
+
+### Testing and Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2394` modules, `1.61s`; `dist/assets/index-BWt8MJtm.css` `72.13 kB`, `dist/assets/index-4sckbGyA.js` `660.68 kB`; informational >500 kB chunk advisory)
+- `qa-day12-unit.mjs`: **8/8 PASS** (incl. WCAG AA contrast for all 6 colors × 2 themes)
+- `qa-noteblocks-unit.mjs`: **10/10 PASS**
+- `qa-recurrence.mjs`: **46/46 PASS**
+- `qa-search-unit.mjs`: **43/43 PASS**
+- `qa-calendar-unit.mjs`: **25/25 PASS**
+- Live Headless Chrome QA (`scratch/qa-day12.mjs`): **11/11 PASS** (`consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`):
+  - Exact 2-section layout & legacy Day 11 notes load cleanly.
+  - Pin promotes unpositioned note to slot #1 & visually distinguishes it.
+  - Compact color picker changes colors independently, auto-closes, & stays within viewport.
+  - Drag repositions note, clamps bounds, preserves `updatedAt`, & never triggers on buttons.
+  - Resize handles adjust width & height independently, enforce `210×148` minimums, keep long content scrollable, & support Arrow keys.
+  - Edit title/content preserves `color`, `pinned`, and `layout` across refresh.
+  - `Arrange` button resets custom layouts cleanly with pinned note first.
+  - Touch drag & resize verified at `768×1024`.
+  - Mobile `390×844` & `320×700` stack cleanly with touch height resize & zero horizontal overflow.
+  - Regressions: `Quick pad` numbered list & `Daily Active Tasks` live Dashboard sync verified.
+- **Screenshots Inspected:** `day12-canvas-dark-1440.png`, `day12-canvas-light-1440.png`, `day12-color-picker-dark-1440.png`, `day12-canvas-tablet-768.png`, `day12-canvas-mobile-390.png`.
+
+### Issues and Remaining Limitations
+- Informational Vite >500 kB minified chunk advisory (`660.68 kB`).
+- Note organization, search/filtering across notes, and reminders/scheduling remain scheduled for Days 13–14.
+
+### Git Status
+- **No Git commit or push occurred. Day 13 has not been started.**
+
+### Next Task
+**Sprint 3 — Day 13: Add Note Organization & Local Persistence**
+
+### Current Project Status
+- **Sprint:** Sprint 3 (`In Progress`, `2 / 5 days`)
+- **Day:** Day 12 (`Completed`)
+- **Overall progress:** `12 / 30` working days completed
+- **Next milestone:** `Sprint 3 — Day 13`
+
+
+---
+
+## Development Session — 2026-12-23 (Sprint 3 — Day 13: Add Note Organization & Local Persistence)
+
+### Current Sprint and Day
+Sprint 3 — Day 13 (`Add Note Organization & Local Persistence`) — **Completed**
+
+### Completed Work
+- **Durable Versioned Local Persistence (Single Store `stikin-notes-v1`):**
+  - Extended [note.ts](file:///c:/Users/souma/Downloads/Projects/stikIn/frontend/src/features/notes/types/note.ts) with `NoteGroup`, `NoteStoreSnapshot` (`schemaVersion: 2`), `groupId` on notes, and group/snapshot methods on `NoteStorageAdapter` (ready for future Spring Boot REST, MongoDB cloud sync, and Electron SQLite storage).
+  - Upgraded [noteService.ts](file:///c:/Users/souma/Downloads/Projects/stikIn/frontend/src/services/noteService.ts) to store `{ schemaVersion: 2, notes, groups }` in the existing `stikin-notes-v1` key (zero second storage system):
+    - **Backward-compatible migration:** legacy Day 11/12 bare `StickyNoteRecord[]` arrays auto-migrate seamlessly into v2 with default `General` group while keeping every note's ID, title, content, timestamps, color, pin, and canvas layout.
+    - **Partial-corruption recovery:** invalid optional fields (`color`, `layout`, `pinned`, orphaned `groupId`, bad timestamp) are sanitized individually rather than wiping valid sibling notes; duplicate IDs keep first occurrence; unparseable JSON cleanly self-heals to starter notes + groups.
+    - Added `getSnapshot`, `getGroups`, `createGroup`, `renameGroup`, `deleteGroup` (atomically moves notes safely back to `General` with layouts/metadata intact; never deletes notes), and `moveNoteToGroup`. Pure metadata/group moves preserve content `updatedAt`.
+- **Lightweight Note Organization UI:**
+  - Created `noteGroups.ts` (`createDefaultNoteGroup`, `resolveNoteGroupId`, `ensureDefaultGroup`, `countNotesByGroup`).
+  - Created `NoteGroupBar.tsx` (compact pill bar: `All`, `General`, custom groups with `MoreHorizontal` Rename/Delete menu, and `+ Group` trigger).
+  - Created `NoteGroupDialog.tsx` (Create, Rename, and Delete Group confirmation warning that notes move safely to `General`).
+  - Added 1-click **Move to group** Radix `DropdownMenu` in `NoteCard.tsx` footer (shows custom group name chip when outside `General`, stops pointer propagation so drag never triggers, auto-closes on selection).
+  - Extended `hooks/useNotes.ts` with `useNoteGroups()` sharing the single `useSyncExternalStore` revision.
+  - Updated `NotesPage.tsx` so creating a note while viewing a specific group places the new note directly inside that group.
+- **Decoupled Note Search & Filtering (`noteSearchService.ts`):**
+  - Pure, non-mutating search engine ready for future backend/Elasticsearch swap.
+  - Multi-token case-insensitive partial matching across note **title**, **content** (including list lines), and **`Quick pad` numbered-list blocks** (with match-count badge & subtle green highlight ring in `MyNotesSection.tsx`).
+  - Composable AND filtering across **group**, **color** (6 presets), and **pin status** (`All` / `Pinned` / `Unpinned`), reusing `useDebouncedValue(180)`.
+  - Built compact `NoteToolbar.tsx` (search input with clear `X`, collapsible `Filters` panel with active badge, `Clear`, `Arrange`, and `Create Note`) and empty search-result state with `"Clear filters"`.
+  - Filtered results flow neatly in pinned-first auto-grid **without** overwriting saved custom canvas coordinates.
+
+### Defects Found & Fixed During QA
+1. **Tablet (`768px`) overlap when desktop coordinates were squeezed:** Clamping `x = 610` down to a narrower `~670px` tablet container shifted `Backend Ideas` onto `Reading List`. **Fix:** Updated `resolveCanvasLayouts` in `noteLayout.ts` to detect when clamping squeezed a note (`wasSqueezed && overlaps`) and cleanly reflow it to the next open slot without overwriting its saved desktop coordinates.
+2. **QA script glitches:** Removed a stray click in `qa-day13.mjs` that prematurely cleared filters before verifying the `"Clear filters"` button, and updated `qa-day12.mjs` to unwrap the new v2 `{ schemaVersion: 2, notes }` envelope when inspecting raw `localStorage`.
+
+### Files Created or Modified
+- Created `frontend/src/features/notes/utils/noteGroups.ts`
+- Created `frontend/src/services/noteSearchService.ts`
+- Created `frontend/src/features/notes/components/NoteGroupDialog.tsx`
+- Created `frontend/src/features/notes/components/NoteGroupBar.tsx`
+- Created `frontend/src/features/notes/components/NoteToolbar.tsx`
+- Modified `frontend/src/features/notes/types/note.ts`
+- Modified `frontend/src/features/notes/data/notesMockData.ts`
+- Modified `frontend/src/services/noteService.ts`
+- Modified `frontend/src/hooks/useNotes.ts`
+- Modified `frontend/src/features/notes/utils/noteLayout.ts`
+- Modified `frontend/src/features/notes/components/NoteCard.tsx`
+- Modified `frontend/src/features/notes/components/NoteCanvas.tsx`
+- Modified `frontend/src/features/notes/components/MyNotesSection.tsx`
+- Modified `frontend/src/pages/NotesPage.tsx`
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Dependencies and Configuration Changes
+- No npm packages installed, removed, or upgraded.
+- No backend, MongoDB, Elasticsearch, or Electron dependencies added.
+- No Git commit or push performed (end-of-Sprint-3 checkpoint only).
+
+### Testing and Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2400` modules, `1.27s`; informational >500 kB chunk advisory: `679.91 kB`)
+- Unit & regression suites:
+  - `qa-day13-unit.mjs`: **6/6 PASS** (v1→v2 migration, partial corruption recovery, malformed JSON heal, group CRUD + duplicate guard + safe delete, non-mutating search across title/content/Quick pad blocks, orphan group count)
+  - `qa-day12-unit.mjs`: **8/8 PASS** (WCAG AA contrast across 6 colors × 2 themes)
+  - `qa-noteblocks-unit.mjs`: **10/10 PASS**
+  - `qa-recurrence.mjs`: **46/46 PASS**
+  - `qa-search-unit.mjs`: **43/43 PASS**
+  - `qa-calendar-unit.mjs`: **25/25 PASS**
+- Live Headless Chrome QA:
+  - `scratch/qa-day13.mjs`: **8/8 PASS** (`consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`)
+  - `scratch/qa-day12.mjs` (full Day 12 regression): **11/11 PASS** (`consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`)
+- **Screenshots Inspected:** `day13-org-dark-1440.png`, `day13-search-dark-1440.png`, `day13-org-light-1440.png`, `day13-tablet-768.png` (verified zero overlap after reflow fix), `day13-mobile-390.png`.
+
+### Issues and Remaining Limitations
+- Informational Vite >500 kB minified chunk advisory (`679.91 kB`).
+- Note reminders/scheduling remain scheduled for Day 14.
+
+### Git Status
+- **No Git commit or push occurred. Day 14 has not been started.**
+
+### Next Task
+**Sprint 3 — Day 14: Add Note Reminders & Scheduling**
+
+### Current Project Status
+- **Sprint:** Sprint 3 (`In Progress`, `3 / 5 days`)
+- **Day:** Day 13 (`Completed`)
+- **Overall progress:** `13 / 30` working days completed
+- **Next milestone:** `Sprint 3 — Day 14`
+
+
+---
+
+## Development Session — 2026-12-24 (Sprint 3 — Day 14: Add Note Reminders & Scheduling)
+
+### Current Sprint and Day
+Sprint 3 — Day 14 (`Add Note Reminders & Scheduling`) — **Completed**
+
+### Completed Work
+- **Embedded Reminder Model & Persistence (Zero Duplicate Storage):**
+  - Extended `StickyNoteRecord` & `NoteStorageAdapter` (`frontend/src/features/notes/types/note.ts`) with optional `NoteReminder` (`scheduledAt` UTC ISO, preserved `localDate`/`localTime` for DST safety, `scheduleId`, `notifiedAt`, `dismissedAt`) — Spring Boot REST & MongoDB ready.
+  - Extended `noteService.ts` (`setNoteReminder`, `clearNoteReminder`, idempotent `markReminderNotified`, idempotent `dismissReminder`) inside the existing versioned `stikin-notes-v1` v2 envelope. Pure reminder edits/acknowledgements preserve content `updatedAt`; malformed reminder objects are stripped cleanly without losing their parent note; editing a reminder replaces it in place with a fresh `scheduleId` (zero duplicates).
+- **DST-Safe Scheduling Utilities (`frontend/src/features/notes/utils/noteReminders.ts`):**
+  - `parseLocalDateTime` & `buildNoteReminder`: parses local wall-clock date/time safely (no UTC shift bug), rejects nonexistent calendar dates (e.g., `2026-02-31`), detects DST spring-forward gaps, and rejects past instants.
+  - Status lifecycle: `'none' | 'upcoming' | 'due'` (15-min window) `| 'overdue' | 'dismissed'`.
+  - Missed-on-reopen detection (`isReminderMissed`, `collectDueReminders` sorted oldest-first skipping notified/dismissed entries).
+  - Local display formatting (`Today, 2:30 PM`, `Tomorrow, 9:00 AM`, `Yesterday`, explicit year across years), quick presets (`In 15m`, `In 1h`, `Tomorrow 9 AM`), and `countAttentionReminders`.
+- **Decoupled Notification Adapter & Global Scheduler Host:**
+  - Created `frontend/src/services/notificationAdapter.ts` (`NotificationAdapter` contract ready for future Electron native notifications). Never requests permission automatically; requests only via explicit `"Enable alerts"` button; uses `tag` deduplication; gracefully falls back to in-app banner when permission is denied/default/unsupported.
+  - Created `frontend/src/features/notes/components/NoteReminderHost.tsx` mounted once inside `AppLayout.tsx` so reminders fire across any open StikIn route (immediate mount catch-up for missed reminders, `10s` polling, `visibilitychange`, `window` `focus`, and `noteService.subscribe`). Marks `notifiedAt` idempotently **before** sending browser notification to prevent duplicate alerts across tabs/focus events. Batches multiple due reminders (up to 3 visible + overflow count) with `Open Notes`, `Dismiss`, and `Dismiss all`.
+- **Compact Reminder Interface:**
+  - Created `frontend/src/features/notes/components/NoteReminderPopover.tsx` reusing existing StikIn `DatePicker` & `TimePicker` inside a compact Radix `DropdownMenu` popover (quick preset chips, explicit `Enable alerts` / `Alerts on` / `In-app only` status, inline validation alert, `Remove`/`Cancel`/`Save`, honest browser-open caveat).
+  - Updated `NoteCard.tsx` with `Bell`/`BellRing`/`BellOff` header control and compact status pill (`Upcoming`, `Due`, `Overdue`, `Dismissed`) inside the note body.
+  - Updated `NoteCanvas.tsx` and `MyNotesSection.tsx` with live `15s` `nowMs` state tick (pure render — zero impure `Date.now()` calls) and compact collapsed-header attention badge (`1 overdue` / `1 due`).
+
+### Defect Fixed During Verification
+- **React Compiler ESLint purity error in `NoteCard.tsx`:** Default parameter `nowMs = Date.now()` triggered `react-hooks/purity`. Fixed by making `nowMs: number` a required prop supplied by `MyNotesSection` state.
+
+### Files Created or Modified
+- Created `frontend/src/features/notes/utils/noteReminders.ts`
+- Created `frontend/src/services/notificationAdapter.ts`
+- Created `frontend/src/features/notes/components/NoteReminderHost.tsx`
+- Created `frontend/src/features/notes/components/NoteReminderPopover.tsx`
+- Modified `frontend/src/features/notes/types/note.ts`
+- Modified `frontend/src/services/noteService.ts`
+- Modified `frontend/src/layouts/AppLayout.tsx`
+- Modified `frontend/src/features/notes/components/NoteCard.tsx`
+- Modified `frontend/src/features/notes/components/NoteCanvas.tsx`
+- Modified `frontend/src/features/notes/components/MyNotesSection.tsx`
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Dependencies and Configuration Changes
+- No npm packages installed, removed, or upgraded.
+- No backend APIs, MongoDB, or Electron dependencies added.
+- No Git commit or push performed (end-of-Sprint-3 checkpoint only).
+
+### Testing and Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2404` modules, `1.57s`; informational `>500 kB` chunk advisory: `697.60 kB`)
+- Unit & regression suites (**145/145 PASS**):
+  - `qa-day14-unit.mjs`: **7/7 PASS** (validation/invalid/past dates, local TZ round-trip, status transitions, oldest-first missed detection, create/edit/remove & `updatedAt` preservation, idempotent notify/dismiss, corrupt reminder sanitization, formatting, attention counts)
+  - `qa-day13-unit.mjs`: **6/6 PASS** (updated import rewrite for `noteReminders.ts`)
+  - `qa-day12-unit.mjs`: **8/8 PASS** (WCAG AA contrast across 6 colors × 2 themes)
+  - `qa-noteblocks-unit.mjs`: **10/10 PASS**
+  - `qa-recurrence.mjs`: **46/46 PASS**
+  - `qa-search-unit.mjs`: **43/43 PASS**
+  - `qa-calendar-unit.mjs`: **25/25 PASS**
+- Live Headless Chrome QA (**26/26 PASS**, `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`):
+  - `scratch/qa-day14.mjs`: **7/7 PASS** (missed & due banner on `/dashboard`, no double-fire on reload, collapsed header & card pills, quick preset + persistence across refresh, edit replaces `scheduleId` + remove clears cleanly, past date validation keeps popover open, light mode + `768×1024` + `390×844` + `320×700` zero overflow)
+  - `scratch/qa-day13.mjs`: **8/8 PASS** (full Day 13 regression)
+  - `scratch/qa-day12.mjs`: **11/11 PASS** (full Day 12 regression)
+- **Screenshots Inspected:** `day14-banner-dashboard-dark-1440.png`, `day14-popover-dark-1440.png`, `day14-notes-dark-1440.png`, `day14-notes-light-1440.png`, `day14-tablet-768.png`, `day14-mobile-390.png`.
+
+### Known Limitations
+- Browser-based reminders execute only while StikIn is open in a browser tab (cannot reliably fire when the browser is completely closed; native background delivery belongs to the future Electron desktop app).
+- Informational Vite `>500 kB` minified chunk advisory (`697.60 kB`).
+
+### Git Status
+- **No Git commit or push occurred. Day 15 has not been started.**
+
+### Next Task
+**Sprint 3 — Day 15: Mobile Note UX & Sprint 3 QA**
+
+### Current Project Status
+- **Sprint:** Sprint 3 (`In Progress`, `4 / 5 days`)
+- **Day:** Day 14 (`Completed`)
+- **Overall progress:** `14 / 30` working days completed
+- **Next milestone:** `Sprint 3 — Day 15`
+
+
+---
+
+## Development Session — 2026-12-25 (Sprint 3 — Day 15: Mobile Note UX & Complete Sprint 3 QA)
+
+### Current Sprint and Day
+Sprint 3 — Day 15 (`Mobile Note UX & Sprint 3 QA`) — **Completed** (**Sprint 3 Completed — 5 / 5 days**)
+
+### Completed Work
+- **Mobile & Tablet UX Refinements:**
+  - Upgraded mobile touch targets (`size-8 sm:size-7` on `Pin`, `Bell`, `Palette`, `Edit`, `Delete`; `size-7 sm:size-6` on resize grip; `h-8 sm:h-7` on group pills & `w-7 sm:w-6` on group manage buttons; `h-7 sm:h-6` on filter pills & `size-6 sm:size-5` on color filter swatches).
+  - **Fixed mobile footer collision:** Reserved `pr-8 sm:pr-6` whenever `onResizeStart` is present in `NoteCard.tsx` (previously applied only in `freeform` mode), ensuring the mobile `Delete` button never collides with the bottom-right height resize grip.
+  - **Eliminated mobile horizontal group-bar scrollbar:** Changed `NoteGroupBar.tsx` to `flex-wrap` so every group pill and `+ Group` stay visible and tappable with no horizontal scrollbar on `320`–`430px` phones.
+  - **Fixed `320px` `My Notes` header wrap:** Added `whitespace-nowrap` on heading and switched the attention badge to compact icon + count (`🔔 1`) below `420px` (preserving `"1 overdue"` / `"1 due"` text at `>= 420px` and full `aria-label` everywhere).
+  - Added `max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto` on `NoteReminderPopover.tsx`, `max-h-[75dvh] overflow-y-auto` on `NoteReminderHost.tsx`, and `scroll-mt-20 scroll-mb-24` on `Quick pad` `<textarea>`s so soft keyboards and short viewports never clip controls.
+  - Kept `freeform={false}` on `< 520px` mobile stacked cards (zero accidental drag during vertical scrolling) and preserved desktop saved `x, y, width, height` coordinates intact when switching between desktop and mobile viewports.
+- **Accessibility Improvements (WCAG 2.2 AA Focus):**
+  - Replaced `role="tablist"` / `role="tab"` (without `tabpanel`s) on `NoteGroupBar.tsx` with semantic `role="group"` + `aria-pressed`.
+  - Added `aria-roledescription="resize handle"` on the corner resize button and `role="status"` on active `due`/`overdue` reminder pills in `NoteCard.tsx`.
+  - Added descriptive `aria-label` on the compact mobile reminder attention badge in `MyNotesSection.tsx`.
+- **Performance & Bundle Code Splitting:**
+  - Guarded the `15s` `nowMs` interval in `MyNotesSection.tsx` so it runs **only** when at least one active (non-dismissed) reminder exists.
+  - Added safe route-level code splitting via `frontend/src/config/routePages.tsx` + `Suspense` in `frontend/src/router.tsx` (keeping `DashboardPage` eager for zero initial paint flicker). Reduced initial entry chunk from **`697.60 kB` → `574.03 kB`** (`NotesPage` `59.76 kB`, `TasksPage` `29.38 kB`, `CalendarPage` `23.65 kB`, `AnalyticsPage` `4.44 kB`, `ActivityPage` `3.28 kB`).
+
+### Bugs Discovered & Fixed
+1. **Mobile `Delete` button / resize grip proximity (`NoteCard.tsx`):** `pr-6` was gated on `freeform`, leaving narrow mobile footers right beside the corner grip. Fixed with `onResizeStart && 'pr-8 sm:pr-6'`.
+2. **`320px` `My Notes` header wrapped to 2 lines:** Fixed with `whitespace-nowrap` and compact `< 420px` attention badge.
+3. **Mobile `NoteGroupBar` horizontal gradient scrollbar:** Fixed by wrapping pills cleanly with `flex-wrap`.
+4. **Improper `tablist` ARIA hierarchy without `tabpanel`s:** Changed `NoteGroupBar.tsx` to `role="group"` + `aria-pressed`.
+5. **ESLint `react-refresh/only-export-components` on lazy routes in `router.tsx`:** Extracted lazy imports into `src/config/routePages.tsx`.
+6. **Legacy QA scripts:** Added `--no-sandbox` and v2-envelope unwrapping to `qa-notes-v3.mjs`, and updated `qa-day13.mjs` group pill selector from `button[role="tab"]` to `button[aria-pressed]`.
+
+### Files Created or Modified
+- Created `frontend/src/config/routePages.tsx`
+- Modified `frontend/src/router.tsx`
+- Modified `frontend/src/features/notes/components/NoteCard.tsx`
+- Modified `frontend/src/features/notes/components/NoteColorPicker.tsx`
+- Modified `frontend/src/features/notes/components/NoteGroupBar.tsx`
+- Modified `frontend/src/features/notes/components/NoteToolbar.tsx`
+- Modified `frontend/src/features/notes/components/NoteReminderPopover.tsx`
+- Modified `frontend/src/features/notes/components/NoteReminderHost.tsx`
+- Modified `frontend/src/features/notes/components/MyNotesSection.tsx`
+- Modified `documentation/PROJECT_CONTEXT.md`
+- Modified `documentation/DEVELOPMENT_ROADMAP.md`
+- Modified `documentation/IMPLEMENTATION_LOG.md`
+
+### Complete Sprint 3 Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (exit `0`, Vite `v8.4.4`, `2406` modules, `1.28s`; `index` `574.03 kB` / `179.00 kB` gzip)
+- **All 7 Unit & Regression Suites (`145/145 PASS`):**
+  - `qa-day14-unit.mjs`: **7/7 PASS**
+  - `qa-day13-unit.mjs`: **6/6 PASS**
+  - `qa-day12-unit.mjs`: **8/8 PASS** (WCAG AA contrast across 6 colors × 2 themes)
+  - `qa-noteblocks-unit.mjs`: **10/10 PASS**
+  - `qa-recurrence.mjs`: **46/46 PASS**
+  - `qa-search-unit.mjs`: **43/43 PASS**
+  - `qa-calendar-unit.mjs`: **25/25 PASS**
+- **All 5 Live Headless Chrome QA Suites (`38/38 PASS`, `consoleErrors: []`, `consoleWarnings: []`, `exceptions: []`):**
+  - `scratch/qa-notes-v3.mjs` (Day 11 2-section CRUD, `Quick pad`, cross-route Dashboard/Tasks/Calendar sync): **5/5 PASS**
+  - `scratch/qa-day12.mjs` (Canvas drag/resize/colors/pin/touch/Arrange): **11/11 PASS**
+  - `scratch/qa-day13.mjs` (Groups/search/filters/v1→v2 migration/tablet reflow): **8/8 PASS**
+  - `scratch/qa-day14.mjs` (Reminders/presets/validation/missed catch-up/no double-fire): **7/7 PASS**
+  - `scratch/qa-day15.mjs` (7 viewports `320/360/390/430/768/1024/1440`, `320px` Delete/grip clearance, `320px` reminder popover containment, desktop coordinate preservation, lazy routes, cross-feature task sync): **7/7 PASS**
+- **Screenshots Inspected:** `day15-desktop-dark-1440.png`, `day15-desktop-light-1440.png`, `day15-tablet-768.png`, `day15-mobile-430.png`, `day15-mobile-390.png`, `day15-mobile-320.png`.
+
+### Known Limitations & Manual Checks
+- Browser reminders execute only while StikIn is open in a browser tab (cannot fire when completely closed).
+- Informational Vite `>500 kB` vendor/entry chunk advisory (`574.03 kB` — reduced from `697.60 kB` via safe route-level code splitting).
+- Physical-device soft-keyboard viewport behavior (iOS Safari / Android Chrome) and Firefox live scrollbar rendering were **not** testable in headless Chrome (recommended for optional manual smoke check).
+
+### Git Status
+- **No Git commit or push occurred. Sprint 4 has NOT been started.**
+- Working tree contains uncommitted Sprint 3 (Days 11–15) + custom scrollbar work awaiting user review and authorization for the **Sprint 3 GitHub checkpoint**.
+
+### Current Project Status
+- **Sprint:** Sprint 3 (`Completed`, `5 / 5 days`)
+- **Day:** Day 15 (`Completed`)
+- **Overall progress:** `15 / 30` working days completed
+- **Next milestone:** Authorized **Sprint 3 GitHub checkpoint**, then Sprint 4 specification & **Day 16**.
+
+
+---
+
+## Development Session — 2026-12-27 (Sprint 3 Complete E2E Manual QA & 3px Tablet Overlap Fix)
+
+### Bug Discovered & Fixed
+- **3px tablet overlap in `resolveCanvasLayouts` (`frontend/src/features/notes/utils/noteLayout.ts`):** When a single resized/dragged desktop note (`l: 370, r: 685`) sat beside an unpositioned sibling (`l: 61, r: 373`) at `768px`, the previous `4px` overlap tolerance (`- 4` / `+ 4`) allowed a `3px` graze overlap. Replaced with an exact zero-tolerance `boxesOverlap(a, b)` helper (`a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y`).
+
+### Verification Results
+- `npm --prefix frontend run format:check`: **PASS** (exit `0`)
+- `npm --prefix frontend run lint`: **PASS** (exit `0`, `0` errors, `0` warnings)
+- `npm --prefix frontend run build`: **PASS** (`2406` modules, `2.05s`; `index` `573.99 kB` / `179.01 kB` gzip, `NotesPage` `59.76 kB`)
+- `qa-day12-unit.mjs`: **8/8 PASS** (WCAG AA contrast across 6 colors × 2 themes)
+- `scratch/qa-sprint3-e2e-manual.mjs` (full 9-phase E2E checklist): **11/11 PASS** (`0` console errors, `0` warnings, `0` uncaught exceptions)
+- `scratch/qa-day12.mjs` (canvas regression): **11/11 PASS** (`0` errors, `0` warnings, `0` exceptions)
+- `scratch/qa-day15.mjs` (7-viewport responsive regression): **7/7 PASS** (`0` errors, `0` warnings, `0` exceptions)
+- **Screenshots inspected:** `e2e-final-dark-1440.png`, `e2e-final-light-1440.png`
+- **No Git commit or push performed.**

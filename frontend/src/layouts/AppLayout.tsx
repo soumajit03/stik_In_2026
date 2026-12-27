@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import { AppHeader } from '@/components/navigation/AppHeader'
 import { MobileNavigation } from '@/components/navigation/MobileNavigation'
 import { Sidebar } from '@/components/navigation/Sidebar'
+import { NoteReminderHost } from '@/features/notes/components/NoteReminderHost'
 
 export function AppLayout() {
   return (
@@ -26,6 +27,8 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      <NoteReminderHost />
     </div>
   )
 }
