@@ -1,0 +1,21 @@
+spring:
+  data:
+    mongodb:
+      uri: ${MONGODB_TEST_URI:mongodb://127.0.0.1:27017/stikin_test}
+      database: ${MONGODB_TEST_DATABASE:stikin_test}
+      auto-index-creation: true
+
+stikin:
+  name: StikIn Backend Test
+  version: 0.1.0-TEST
+  environment: test
+  cors:
+    allowed-origins: http://localhost:5173
+  security:
+    bcrypt-strength: 10
+    cookie:
+      secure: false
+      same-site: lax
+    remember-me:
+      key: test-only-remember-me-key-not-for-production-32b
+      validity-seconds: 1209600

@@ -2562,3 +2562,408 @@ Sprint 3 — Day 15 (`Mobile Note UX & Sprint 3 QA`) — **Completed** (**Sprint
 - `scratch/qa-day15.mjs` (7-viewport responsive regression): **7/7 PASS** (`0` errors, `0` warnings, `0` exceptions)
 - **Screenshots inspected:** `e2e-final-dark-1440.png`, `e2e-final-light-1440.png`
 - **No Git commit or push performed.**
+
+
+---
+
+## Development Session — 2026-12-27 (Sprint 4 — Day 16: Initialize Spring Boot Backend)
+
+### Current Sprint and Day
+Sprint 4 — Day 16 (`Initialize Spring Boot Backend`) — **Completed**
+
+### Environment & Tooling Decision
+- **Java:** Temurin OpenJDK `21.0.13.1` LTS (`JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\`)
+- **Build Tool Decision:** **Apache Maven `3.10.0`** (`C:\apache-maven-3.10.0`) — chosen because Maven is installed and configured locally while Gradle is absent.
+- **Spring Boot Version:** `3.5.16` (final stable Spring Boot 3.5.x patch on Maven Central, full Java 21 LTS support, universal compatibility with future Spring Security 6 / Spring Data MongoDB / Elasticsearch).
+- **Previous Git Checkpoint:** `9415a23 SPRINT 3 DONE: Sticky Notes (Days 11-15)` (working tree was clean at session start).
+
+### Completed Work
+- **Initialized `backend/` Spring Boot Foundation (strictly scoped to Day 16 — zero MongoDB/Auth/CRUD):**
+  - `backend/pom.xml`: minimal dependencies (`spring-boot-starter-web`, `spring-boot-starter-validation`, `spring-boot-starter-test`).
+  - `StikInBackendApplication.java`: entry point with `@EnableConfigurationProperties(AppProperties.class)`.
+  - `config/`: `AppProperties.java` (typed `stikin.*` record) and `WebConfig.java` (env-driven CORS for `/api/**`).
+  - `common/`: `ApiResponse.java`, `ApiError.java`, `GlobalExceptionHandler.java` (clean 400 validation, 404 not-found, and 500 safe error envelopes with no stacktrace leaks), and `HealthController.java` (`GET /api/health`).
+  - Reserved module placeholders (`package-info.java`): `security` (Day 18), `users` (Days 17 & 20), `tasks` (Days 17 & 19), and `notes` (Days 17 & 19).
+  - Environment configuration: `application.yml`, `application-local.yml`, `application-prod.yml`, `application-test.yml`, and safe `backend/.env.example` (zero real secrets).
+  - `backend/README.md`: concise local setup, run, test, and package guide.
+  - Tests: `StikInBackendApplicationTests.java` and `HealthControllerTest.java` (verifies `GET /api/health`, CORS header, and 404 `ApiError` envelope).
+- **Verified `.gitignore`:** Confirmed root `.gitignore` ignores `backend/.env`, `backend/target/`, and built JARs (zero modifications needed).
+- **Zero Frontend Changes:** React + TypeScript + Vite frontend untouched and confirmed healthy.
+
+### Files Created or Modified
+- Created `backend/pom.xml`, `backend/.env.example`, `backend/README.md`
+- Created `backend/src/main/java/com/stikin/backend/StikInBackendApplication.java`
+- Created `backend/src/main/java/com/stikin/backend/config/AppProperties.java`, `WebConfig.java`
+- Created `backend/src/main/java/com/stikin/backend/common/ApiResponse.java`, `ApiError.java`, `GlobalExceptionHandler.java`, `HealthController.java`
+- Created `backend/src/main/java/com/stikin/backend/{security,users,tasks,notes}/package-info.java`
+- Created `backend/src/main/resources/application.yml`, `application-local.yml`, `application-prod.yml`
+- Created `backend/src/test/java/com/stikin/backend/StikInBackendApplicationTests.java`, `common/HealthControllerTest.java`
+- Created `backend/src/test/resources/application-test.yml`
+- Modified `documentation/PROJECT_CONTEXT.md`, `documentation/DEVELOPMENT_ROADMAP.md`, `documentation/IMPLEMENTATION_LOG.md`
+
+### Testing and Verification Results
+- **Backend (`mvn -f backend/pom.xml test package`):** **BUILD SUCCESS** (exit `0`, `57.31s`, `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0`; repackaged `backend/target/backend-0.1.0-SNAPSHOT.jar`)
+- **Live Startup & Health Smoke Test (`java -jar` with `PORT=8085`, `STIKIN_APP_NAME='StikIn Backend Smoke'`, `STIKIN_CORS_ALLOWED_ORIGINS='http://localhost:5173'`):** **PASS** (started in `2.186s` on Tomcat `10.1.55` without MongoDB; `GET /api/health` returned `200 OK` with `success: true`, `data.status: "UP"`, `data.service: "StikIn Backend Smoke"`, `data.environment: "local"`; `GET /api/missing` returned `404`; server stopped cleanly)
+- **Gitignore Verification (`git check-ignore -v`):** **PASS** (`backend/.env` → `.gitignore:4:.env`; `backend/target/` & JAR → `.gitignore:60:target/`)
+- **Frontend Regression (`format:check`, `lint`, `build`):** **PASS** (exit `0`, `0` errors, `0` warnings, `2406` modules, `1.63s`)
+- **Frontend Unit Suites (`145/145 PASS`):** `qa-day14-unit.mjs` (`7/7`), `qa-day13-unit.mjs` (`6/6`), `qa-day12-unit.mjs` (`8/8`), `qa-noteblocks-unit.mjs` (`10/10`), `qa-recurrence.mjs` (`46/46`), `qa-search-unit.mjs` (`43/43`), `qa-calendar-unit.mjs` (`25/25`).
+
+### Known Limitations
+- Running `mvn` inside the restricted Windows sandbox throws `ClassNotFoundException` because it cannot read `C:\apache-maven-3.10.0\boot`; Maven runs normally in a standard terminal (and outside the sandbox).
+- MongoDB, Spring Security/JWT, Redis, Elasticsearch, Task/Note REST APIs, and Profile endpoints are intentionally deferred to Days 17–20+ per Sprint 4 scope.
+- `mvn spring-boot:run` does not auto-load `.env` files unless exported in the shell or configured via IDE run config (documented in `backend/README.md` & `.env.example`).
+
+### Git Status
+- **No Git commit or push occurred. Day 17 has not been started.**
+
+### Next Task
+**Sprint 4 — Day 17: MongoDB Models & Repositories**
+
+### Current Project Status
+- **Sprint:** Sprint 4 (`In Progress`, `1 / 5 days`)
+- **Day:** Day 16 (`Completed`)
+- **Overall progress:** `16 / 30` working days completed
+- **Next milestone:** `Sprint 4 — Day 17`
+
+
+---
+
+## Development Session — 2026-12-27 (Sprint 4 — Day 17: Configure MongoDB & Domain Models)
+
+### Current Sprint and Day
+Sprint 4 — Day 17 (`Configure MongoDB & Domain Models`) — **Completed**
+
+### Environment & Database State
+- **Java:** Temurin OpenJDK `21.0.13.1` LTS (`JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\`)
+- **Build tool:** Apache Maven `3.10.0` (`C:\apache-maven-3.10.0`)
+- **Spring Boot:** `3.5.16` (Spring Data MongoDB `4.5.13`, MongoDB Driver Sync `5.5.2`)
+- **Local MongoDB:** Running on `127.0.0.1:27017` (MongoDB `9.0.2`, `mongosh` `2.14.3.0`)
+
+### Completed Work
+- **MongoDB Dependency & Configuration:**
+  - Added `spring-boot-starter-data-mongodb` to `backend/pom.xml` (strictly scoped — no Security/JWT, Lombok, Redis, or Elasticsearch).
+  - Created `MongoConfig.java` (`@EnableMongoAuditing(dateTimeProviderRef = "utcDateTimeProvider")`, UTC `Instant` provider, 5s `serverSelectionTimeout` & `connectTimeout`, `@PostConstruct` fail-fast `IllegalStateException` when `prod` profile lacks `MONGODB_URI`).
+  - Updated `application.yml`, `application-local.yml`, `application-prod.yml`, `application-test.yml`, `backend/.env.example`, and `backend/README.md`.
+  - Updated `GlobalExceptionHandler.java` to handle `DuplicateKeyException` (`409 Conflict`) and `DataAccessResourceFailureException` (`503 Service Unavailable`) cleanly with `ApiError`.
+- **Domain Models & Repositories (`com.stikin.backend.*`):**
+  - `users`: `AccountStatus`, `UserDocument` (`users` collection, unique lowercase normalized `email`, `@JsonIgnore passwordHash`, `displayName`, `status`, UTC `@CreatedDate`/`@LastModifiedDate`), `UserRepository` (`findByEmail`, `existsByEmail`).
+  - `tasks`: `TaskPriority`, `RecurrenceFrequency`, `TaskDocument` (`tasks` collection mirroring frontend `TaskRecord`, explicit `userId`, local `YYYY-MM-DD` dates, `tags`, completion/missed/focus/recurrence fields, compound indexes `idx_tasks_user_due`, `idx_tasks_user_completed`, `idx_tasks_user_series`), `TaskRepository` (`findByUserId`, `findByIdAndUserId`, `findByUserIdAndCompleted`, `findByUserIdAndDueDate`, `findByUserIdAndRecurrenceSeriesId`, `deleteByIdAndUserId`).
+  - `notes`: `NoteColor`, `NoteLayout`, `NoteReminder`, `NoteBlockType`, `NoteEditorBlock`, `NoteDocument` (`notes` collection, compound indexes `idx_notes_user_pinned_updated`, `idx_notes_user_group`, `idx_notes_user_reminder`), `NoteGroupDocument` (`note_groups` collection, unique compound index `idx_note_groups_user_key`), `QuickPadDocument` (`note_pads` collection, unique `userId`, structured `List<NoteEditorBlock>`), `NoteRepository`, `NoteGroupRepository`, `QuickPadRepository`.
+- **Zero Frontend Changes & Zero Premature Endpoints:** Auth/JWT (Day 18), Task/Note REST CRUD (Day 19), Profile endpoints (Day 20), and frontend API integration were not touched.
+
+### Files Created or Modified
+- Modified `backend/pom.xml`, `backend/.env.example`, `backend/README.md`
+- Modified `backend/src/main/resources/application.yml`, `application-local.yml`, `application-prod.yml`
+- Modified `backend/src/test/resources/application-test.yml`
+- Modified `backend/src/main/java/com/stikin/backend/common/GlobalExceptionHandler.java`
+- Created `backend/src/main/java/com/stikin/backend/config/MongoConfig.java`
+- Created `backend/src/main/java/com/stikin/backend/users/{AccountStatus,UserDocument,UserRepository}.java`
+- Created `backend/src/main/java/com/stikin/backend/tasks/{TaskPriority,RecurrenceFrequency,TaskDocument,TaskRepository}.java`
+- Created `backend/src/main/java/com/stikin/backend/notes/{NoteColor,NoteLayout,NoteReminder,NoteBlockType,NoteEditorBlock,NoteDocument,NoteGroupDocument,QuickPadDocument,NoteRepository,NoteGroupRepository,QuickPadRepository}.java`
+- Created `backend/src/test/java/com/stikin/backend/config/MongoConfigTest.java`
+- Created `backend/src/test/java/com/stikin/backend/common/DomainValidationAndSerializationTest.java`
+- Created `backend/src/test/java/com/stikin/backend/persistence/MongoRepositoryIntegrationTest.java`
+- Modified `documentation/PROJECT_CONTEXT.md`, `documentation/DEVELOPMENT_ROADMAP.md`, `documentation/IMPLEMENTATION_LOG.md`
+
+### Testing and Verification Results
+- **Backend (`mvn -f backend/pom.xml test package`):** **BUILD SUCCESS** (exit `0`, `16.238s`, **`Tests run: 12, Failures: 0, Errors: 0, Skipped: 0`**; packaged `backend/target/backend-0.1.0-SNAPSHOT.jar`):
+  - `DomainValidationAndSerializationTest`: `3/3 PASS`
+  - `HealthControllerTest`: `2/2 PASS`
+  - `MongoConfigTest`: `3/3 PASS`
+  - `MongoRepositoryIntegrationTest` (live local MongoDB `9.0.2`, ephemeral DB `stikin_day17_test_<uuid>` dropped in `@AfterAll`): `3/3 PASS` (**not skipped**)
+  - `StikInBackendApplicationTests`: `1/1 PASS`
+- **Prod Fail-Fast Smoke Check (`STIKIN_PROFILE=prod`, empty `MONGODB_URI`):** **PASS** (`PROD_EXIT=1`, threw `IllegalStateException: MONGODB_URI must be explicitly configured when running with the 'prod' profile.`)
+- **Local JAR Smoke Check (`--server.port=8086 --spring.profiles.active=local`):** **PASS** (`GET /api/health` → `200`, `success: true`, `status: "UP"`, `environment: "local"`; `GET /api/missing` → `404`, `ApiError`; stopped cleanly)
+- **MongoDB Cleanup Check (`mongosh`):** **PASS** — `["admin","config","journaldb","local","school","stikin","stikin_test"]`; zero leftover `stikin_day17_test_*` DB (`stikin` and `stikin_test` hold only the 5 empty auto-indexed collections).
+- **Gitignore & Git Status:** **PASS** (`backend/.env` → `.gitignore:4:.env`; `backend/target/` & JAR → `.gitignore:60:target/`; `git diff --check` clean).
+- **Frontend Regression (`format:check`, `lint`, `build`):** **PASS** (exit `0`, `0` errors, `0` warnings, `2406` modules, `1.38s`; `index` `573.99 kB` / `179.01 kB` gzip).
+
+### Known Limitations
+- Running `mvn` inside the restricted Windows sandbox fails (`ClassNotFoundException` reading `C:\apache-maven-3.10.0\boot`); Maven and local MongoDB TCP work normally outside the sandbox.
+- `MONGODB_AUTO_INDEX_CREATION` defaults to `false` in `prod` (indexes should be managed via explicit migration/bootstrap in production deployments).
+- `stikin` and `stikin_test` currently exist on local MongoDB as empty databases containing the 5 auto-created collection index structures.
+- Frontend unit suites (`qa-*.mjs`) were not re-run because zero frontend files were touched (`format:check`, `lint`, and `build` all passed).
+- Authentication/JWT (Day 18), Task/Note REST APIs (Day 19), Profile endpoints (Day 20), Redis, and Elasticsearch are intentionally deferred.
+
+### Git Status
+- **No Git commit or push occurred. Day 18 has not been started.**
+
+### Next Task
+**Sprint 4 — Day 18: Authentication & Spring Security**
+
+### Current Project Status
+- **Sprint:** Sprint 4 (`In Progress`, `2 / 5 days`)
+- **Day:** Day 17 (`Completed`)
+- **Overall progress:** `17 / 30` working days completed
+- **Next milestone:** `Sprint 4 — Day 18`
+
+
+---
+
+## Development Session — 2026-12-27 (Sprint 4 — Day 18: Authentication & Spring Security)
+
+### Current Sprint and Day
+Sprint 4 — Day 18 (`Authentication & Spring Security`) — **Completed**
+
+### Completed Work
+- **Dependencies (`backend/pom.xml`):** Added `spring-boot-starter-security` and `spring-security-test` (test scope), resolved to Spring Security `6.5.11` matching Spring Boot `3.5.16`. Zero JWT/OAuth/Lombok/Redis/Elasticsearch packages added.
+- **Configuration (`config/`, `resources/`, `.env.example`):**
+  - Created `SecurityProperties.java` (`stikin.security.bcrypt-strength`, `cookie.{secure,same-site}`, `remember-me.{key,validity-seconds}`).
+  - Updated `StikInBackendApplication.java` to enable `SecurityProperties`.
+  - Simplified `WebConfig.java` so `SecurityConfig#corsConfigurationSource()` is the single credentialed CORS policy owner (explicit origins, wildcards rejected).
+  - Updated `application.yml`, `application-local.yml`, `application-prod.yml`, `application-test.yml`, and `backend/.env.example` with `STIKIN_SESSION` cookie settings (`tracking-modes: cookie`, `http-only: true`, `same-site: lax`, `secure: true` in `prod`), `STIKIN_REMEMBER_ME_KEY`, `STIKIN_REMEMBER_ME_VALIDITY_SECONDS`, `STIKIN_SESSION_TIMEOUT`, and `STIKIN_BCRYPT_STRENGTH`.
+- **Spring Security Foundation (`security/`):**
+  - `SecurityConfig.java`: `SecurityFilterChain` permitting only `OPTIONS /**`, `GET /api/health`, `GET /api/auth/csrf`, and `POST /api/auth/{register,login,logout}`; all other endpoints require authentication. Enforces `prod` fail-fast validation (`STIKIN_REMEMBER_ME_KEY >= 32` chars, `STIKIN_COOKIE_SECURE=true`, no `*` CORS origin).
+  - `StikInUserPrincipal.java` & `StikInUserDetailsService.java`: MongoDB-backed user loading by normalized email; enforces `AccountStatus == ACTIVE`.
+  - `RememberMeTokenDocument.java` (`remember_me_tokens` collection w/ TTL index on `expiresAt`), `RememberMeTokenRepository.java`, `MongoPersistentTokenRepository.java`, and `StikInRememberMeServices.java` (`HttpOnly`, `Secure`, `SameSite`, `Path=/`, `Max-Age` via `ResponseCookie` on issuance and cancellation).
+  - `SpaCsrfTokenRequestHandler.java` & `CsrfCookieFilter.java`: Spring Security 6 SPA double-submit cookie CSRF (`XSRF-TOKEN` → `X-XSRF-TOKEN`), enabled on all state-changing routes including register/login/logout.
+  - `RestAuthenticationEntryPoint.java` (`401` JSON `ApiError`) & `RestAccessDeniedHandler.java` (`403` JSON `ApiError`, clear CSRF message on `CsrfException`).
+- **Auth Module (`auth/` & `GlobalExceptionHandler.java`):**
+  - `RegisterRequest`, `LoginRequest` (normalize email & trim displayName before validation; never trim passwords; capped at 72 chars for BCrypt), `AuthUserResponse` (omits passwordHash), `CsrfTokenResponse` (`cookieName`, `headerName`, `parameterName`).
+  - `AuthService.java`: BCrypt hashing, timing-mitigation dummy hash on missing user, password verified **before** account status check (prevents disabled-account enumeration on wrong passwords), session-fixation ID rotation on login, explicit `SecurityContextRepository.saveContext(...)`, revocable Remember-Me issuance/clearing, logout invalidating session + revoking DB tokens + expiring cookies, fresh DB reload on `GET /api/auth/me`.
+  - `AuthController.java`: `GET /api/auth/csrf`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+  - `GlobalExceptionHandler.java`: added `400` (`IllegalArgumentException`, `HttpMessageNotReadableException`), `401` (`BadCredentialsException`), `403` (`DisabledException`), and `409` (`EmailAlreadyExistsException`).
+
+### Bugs Caught & Fixed During Verification
+1. **Filename write mix-up:** `RestAccessDeniedHandler.java` was missed on initial batch write; created cleanly and compiled.
+2. **Whitespace email normalization timing:** `RegisterRequest` `"  Alice@StikIn.dev  "` failed `@Email` before `AuthService` normalized it. Fixed via compact constructors normalizing `email` (and trimming `displayName`) before Bean Validation runs (passwords untouched).
+3. **CSRF DTO clarity (`GET /api/auth/csrf`):** Smoke check caught `data.token` returning the XOR-masked token while `Set-Cookie: XSRF-TOKEN` held the raw cookie token. Replaced `token` with `cookieName: "XSRF-TOKEN"` while still resolving `csrfToken.getToken()` to emit the cookie, ensuring clients unambiguously echo the cookie value in `X-XSRF-TOKEN`.
+
+### Files Created or Modified
+- Modified `backend/pom.xml`, `backend/.env.example`, `backend/README.md`
+- Modified `backend/src/main/resources/application.yml`, `application-local.yml`, `application-prod.yml`
+- Modified `backend/src/test/resources/application-test.yml`
+- Modified `backend/src/main/java/com/stikin/backend/StikInBackendApplication.java`
+- Modified `backend/src/main/java/com/stikin/backend/config/WebConfig.java`
+- Modified `backend/src/main/java/com/stikin/backend/common/GlobalExceptionHandler.java`
+- Created `backend/src/main/java/com/stikin/backend/config/SecurityProperties.java`
+- Created `backend/src/main/java/com/stikin/backend/security/{RememberMeTokenDocument,RememberMeTokenRepository,MongoPersistentTokenRepository,StikInRememberMeServices,StikInUserPrincipal,StikInUserDetailsService,SpaCsrfTokenRequestHandler,CsrfCookieFilter,RestAuthenticationEntryPoint,RestAccessDeniedHandler,SecurityConfig}.java`
+- Created `backend/src/main/java/com/stikin/backend/auth/{EmailAlreadyExistsException,AuthService,AuthController}.java`
+- Created `backend/src/main/java/com/stikin/backend/auth/dto/{RegisterRequest,LoginRequest,AuthUserResponse,CsrfTokenResponse}.java`
+- Modified `backend/src/test/java/com/stikin/backend/common/HealthControllerTest.java`
+- Created `backend/src/test/java/com/stikin/backend/security/SecurityConfigTest.java`
+- Created `backend/src/test/java/com/stikin/backend/auth/AuthIntegrationTest.java`
+- Modified `documentation/PROJECT_CONTEXT.md`, `documentation/DEVELOPMENT_ROADMAP.md`, `documentation/IMPLEMENTATION_LOG.md`
+
+### Testing and Verification Results
+- **Backend (`mvn -f backend/pom.xml test package`):** **BUILD SUCCESS** (`16.594s`, **`Tests run: 24, Failures: 0, Errors: 0, Skipped: 0`**):
+  - `AuthIntegrationTest` (live MongoDB `9.0.2`, ephemeral DB `stikin_day18_test_<uuid>` dropped in `@AfterAll`): `7/7 PASS`
+  - `SecurityConfigTest`: `4/4 PASS`
+  - `HealthControllerTest`: `3/3 PASS`
+  - `DomainValidationAndSerializationTest`: `3/3 PASS`
+  - `MongoConfigTest`: `3/3 PASS`
+  - `MongoRepositoryIntegrationTest` (live MongoDB `9.0.2`, ephemeral DB `stikin_day17_test_<uuid>` dropped in `@AfterAll`): `3/3 PASS`
+  - `StikInBackendApplicationTests`: `1/1 PASS`
+- **Live JAR Smoke Check (`local`, `--server.port=8087`, run before final `CsrfTokenResponse` field tweak):**
+  - `GET /api/health` → `200` (`UP`, `local`)
+  - `GET /api/auth/csrf` → `200` (`Set-Cookie: XSRF-TOKEN=...; Path=/; SameSite=lax`)
+  - `GET /api/auth/me` (unauth) → `401` (`ApiError`)
+  - `POST /api/auth/login` (no CSRF) → `403` (`"Invalid or missing CSRF token."`)
+  - `GET /api/missing` (unauth) → `401` (`ApiError`)
+- **Prod Fail-Fast Security Check (`STIKIN_PROFILE=prod`, empty `STIKIN_REMEMBER_ME_KEY`):** **PASS** (exited `-1` with `IllegalStateException: STIKIN_REMEMBER_ME_KEY must be explicitly configured with at least 32 characters in 'prod'.`).
+- **MongoDB Cleanup Check (`mongosh`):** `["admin","config","journaldb","local","school","stikin","stikin_test"]` — zero leftover test DBs.
+- **Frontend Regression (`format:check`, `lint`, `build`):** **PASS** (`0` errors, `0` warnings, `2406` modules, `1.22s`).
+- **Gitignore & Git Status:** `backend/.env` and `backend/target/` ignored; `git diff --check` clean.
+
+### Known Limitations
+- Email verification is deferred (`AccountStatus.PENDING_VERIFICATION` reserved; registration currently activates accounts immediately as `ACTIVE`).
+- Multi-device selective revocation is not built yet; `logout` revokes all Remember-Me tokens belonging to that user via Spring Security's standard `removeUserTokens(username)`.
+- Distributed `HttpSession` storage (Redis) is deferred; sessions currently live in single-instance Tomcat memory.
+- Rate limiting / account lockout on brute-force login attempts is deferred.
+- `mvn` requires running outside the restricted Windows sandbox (`C:\apache-maven-3.10.0\boot` access & local MongoDB TCP).
+- Frontend authentication UI and API wiring are intentionally untouched.
+
+### Git Status
+- **No Git commit or push occurred. Day 19 has not been started.**
+
+### Next Task
+**Sprint 4 — Day 19: Task & Note REST APIs**
+
+### Current Project Status
+- **Sprint:** Sprint 4 (`In Progress`, `3 / 5 days`)
+- **Day:** Day 18 (`Completed`)
+- **Overall progress:** `18 / 30` working days completed
+- **Next milestone:** `Sprint 4 — Day 19`
+
+
+---
+
+## Development Session — 2026-12-27 (Sprint 4 — Day 19: Task & Note REST APIs)
+
+### Current Sprint and Day
+Sprint 4 — Day 19 (`Task & Note REST APIs`) — **Completed**
+
+### Completed Work
+- **Common Exception & Converter Infrastructure:**
+  - Created `ResourceNotFoundException.java` (`404 Not Found`) and `ConflictException.java` (`409 Conflict`).
+  - Updated `GlobalExceptionHandler.java` with handlers for `ResourceNotFoundException`, `ConflictException`, and `MethodArgumentTypeMismatchException` (`400 Bad Request`).
+  - Updated `WebConfig.java` with case-insensitive `String` → enum converters (`TaskPriority`, `NoteColor`, `RecurrenceFrequency`) so lowercase query parameters (`?priority=high`, `?color=sage`) match JSON `@JsonValue` contracts.
+- **Task REST API (`tasks/`):**
+  - DTOs: `CreateTaskRequest`, `UpdateTaskRequest` (omitted fields preserved; explicit `clearDescription`, `clearDueDate`, `clearDueTime`), `TaskResponse` (mirrors frontend `TaskRecord`: `isCompleted`, `isMissed`, `isTodayFocus`).
+  - `TaskService` & `TaskController`: `POST /api/tasks` (`201`), `GET /api/tasks` (optional filters: `completed`, `missed`, `dueDate`, `category`, `priority`, `recurrenceSeriesId`), `GET /api/tasks/{id}`, `PUT /api/tasks/{id}`, `DELETE /api/tasks/{id}`. Case-insensitive tag deduplication, calendar-date validation via `LocalDate.parse`, auto-populated `completedAt`/`missedAt` timestamps, recurrence defaults, and strict `userId` ownership.
+- **Sticky Note, Group & QuickPad REST APIs (`notes/`):**
+  - Notes DTOs/Service/Controller: `CreateNoteRequest`, `UpdateNoteRequest` (explicit `clearLayout`, `clearReminder` so metadata is never lost on partial edits), `NoteResponse`, `NoteService`, `NoteController` (`POST /api/notes`, `GET /api/notes` with `groupId`/`pinned`/`color` filters pinned-first, `GET/PUT/DELETE /api/notes/{id}`). Validates referenced non-default groups belong to the authenticated user.
+  - Groups DTOs/Service/Controller: `CreateNoteGroupRequest`, `RenameNoteGroupRequest`, `NoteGroupResponse` (exposes `groupKey` as `id`), `DeleteNoteGroupResponse`, `NoteGroupService`, `NoteGroupController` (`GET/POST /api/notes/groups`, `PUT/DELETE /api/notes/groups/{groupKey}`). Auto-ensures default `General` group (`id: "general"`), rejects renaming/deleting `General` (`400`), rejects reserved/duplicate per-user keys (`409`), and **safely reassigns all notes** in a deleted group back to `general` via `MongoTemplate.updateMulti` before removing the group.
+  - QuickPad DTOs/Service/Controller: `UpdateQuickPadRequest`, `QuickPadResponse`, `QuickPadService`, `QuickPadController` (`GET/PUT /api/notes/quick-pad`). Independent from `notes` collection; preserves ordered `paragraph`/`numbered` blocks and block IDs; rejects invalid block types and duplicate block IDs (`400`).
+- **Zero Frontend Changes:** Frontend `taskService.ts`, `noteService.ts`, and `myNotesService.ts` remain untouched.
+
+### Bug Caught & Fixed During Verification
+- **Spring MVC lowercase enum query parameters:** `GET /api/tasks?priority=high` and `GET /api/notes?color=sage` initially threw `MethodArgumentTypeMismatchException` (`500`). Added case-insensitive converters in `WebConfig.addFormatters(...)` and a `400 Bad Request` handler in `GlobalExceptionHandler` — all `30/30` tests passed cleanly on re-run.
+
+### Files Created or Modified
+- Created `backend/src/main/java/com/stikin/backend/common/{ResourceNotFoundException,ConflictException}.java`
+- Modified `backend/src/main/java/com/stikin/backend/common/GlobalExceptionHandler.java`
+- Modified `backend/src/main/java/com/stikin/backend/config/WebConfig.java`
+- Created `backend/src/main/java/com/stikin/backend/tasks/{TaskService,TaskController}.java`
+- Created `backend/src/main/java/com/stikin/backend/tasks/dto/{CreateTaskRequest,UpdateTaskRequest,TaskResponse}.java`
+- Created `backend/src/main/java/com/stikin/backend/notes/{NoteService,NoteController,NoteGroupService,NoteGroupController,QuickPadService,QuickPadController}.java`
+- Created `backend/src/main/java/com/stikin/backend/notes/dto/{CreateNoteRequest,UpdateNoteRequest,NoteResponse,CreateNoteGroupRequest,RenameNoteGroupRequest,NoteGroupResponse,DeleteNoteGroupResponse,UpdateQuickPadRequest,QuickPadResponse}.java`
+- Created `backend/src/test/java/com/stikin/backend/api/TaskAndNoteApiIntegrationTest.java`
+- Modified `backend/README.md`, `documentation/PROJECT_CONTEXT.md`, `documentation/DEVELOPMENT_ROADMAP.md`, `documentation/IMPLEMENTATION_LOG.md`
+
+### Testing and Verification Results
+- **Backend (`mvn -f backend/pom.xml test package`):** **BUILD SUCCESS** (`19.034s`, **`Tests run: 30, Failures: 0, Errors: 0, Skipped: 0`**):
+  - `TaskAndNoteApiIntegrationTest` (live MongoDB `9.0.2`, ephemeral DB `stikin_day19_test_<uuid>` dropped in `@AfterAll`): `6/6 PASS`
+  - `AuthIntegrationTest` (live MongoDB `9.0.2`): `7/7 PASS`
+  - `SecurityConfigTest`: `4/4 PASS`
+  - `HealthControllerTest`: `3/3 PASS`
+  - `DomainValidationAndSerializationTest`: `3/3 PASS`
+  - `MongoConfigTest`: `3/3 PASS`
+  - `MongoRepositoryIntegrationTest` (live MongoDB `9.0.2`): `3/3 PASS`
+  - `StikInBackendApplicationTests`: `1/1 PASS`
+- **Live JAR Smoke Check (`local`, port `8088`):** `/api/health` → `HTTP 200`, `/api/tasks` → `HTTP 401`, `/api/notes` → `HTTP 401`, `/api/notes/groups` → `HTTP 401`, `/api/notes/quick-pad` → `HTTP 401`.
+- **MongoDB Cleanup Check (`mongosh`):** `["admin","config","journaldb","local","school","stikin","stikin_test"]` — zero leftover test DBs.
+- **Git Status:** `git diff --check` clean; **no Git commit or push occurred**.
+
+### Known Limitations
+- Full multi-token text search, pagination, sorting options, and Elasticsearch indexing are deferred (basic exact query filters implemented now).
+- Multi-document group deletion uses `updateMulti` + `deleteByUserIdAndGroupKey` (works on standalone local MongoDB without requiring a replica-set transaction).
+- Recurring task occurrence reconciliation remains client-side until the sync/backend scheduling phase.
+- `mvn` requires running outside the restricted Windows sandbox.
+- Profile endpoints (Day 20) and frontend API integration are not started.
+
+### Git Status
+- **No Git commit or push occurred. Day 20 has not been started.**
+
+### Next Task
+**Sprint 4 — Day 20: Profile Endpoints & Sprint 4 QA**
+
+### Current Project Status
+- **Sprint:** Sprint 4 (`In Progress`, `4 / 5 days`)
+- **Day:** Day 19 (`Completed`)
+- **Overall progress:** `19 / 30` working days completed
+- **Next milestone:** `Sprint 4 — Day 20`
+
+
+---
+
+## Development Session — 2026-12-27 (Sprint 4 — Day 20: Profile Endpoints & Sprint 4 QA)
+
+### Current Sprint and Day
+Sprint 4 — Day 20 (`Profile Endpoints & Sprint 4 QA`) — **Completed** (**Sprint 4 Completed — 5 / 5 days**)
+
+### Completed Work
+- **Profile API (`users/`):**
+  - Created `ProfileResponse.java` (`id`, `displayName`, `email`, `status`, `createdAt`, `updatedAt` — omits `passwordHash`, tokens, session IDs).
+  - Created `UpdateProfileRequest.java` (`displayName` trimmed in compact constructor, `@NotBlank`, `@Size(min = 2, max = 80)`). Email remains intentionally **immutable** until a verified email-change workflow is specified; `id`, `status`, and `passwordHash` are protected and absent from the DTO.
+  - Created `ProfileService.java` (loads existing active `UserDocument`, mutates only `displayName`, UTC `updatedAt` updated automatically by `@LastModifiedDate`).
+  - Created `ProfileController.java` (`GET /api/profile`, `PUT /api/profile`, strictly scoped to `@AuthenticationPrincipal StikInUserPrincipal`).
+- **Security Hardening — Real-Time Active Account Check:**
+  - Created `ActiveUserCheckFilter.java` (registered directly in `SecurityConfig` after `AnonymousAuthenticationFilter`, skipping `/api/auth/logout` only). If a user with an active `HttpSession` or Remember-Me cookie is disabled or deleted in MongoDB, their session and Remember-Me tokens are immediately revoked and the request is rejected with `401 Unauthorized` `ApiError` across **all** protected endpoints (`/api/profile`, `/api/tasks`, `/api/notes`, `/api/auth/me`, etc.).
+- **Automated Testing:**
+  - Created `ProfileApiIntegrationTest.java` (`4/4 PASS` against isolated ephemeral MongoDB DB `stikin_day20_test_<uuid>` dropped in `@AfterAll`): unauthenticated `401`, safe `GET`/`PUT` trimming & `updatedAt` advancement, spoofed protected-field immutability, validation `400`, cross-user isolation, and immediate revocation of disabled/deleted users across `/api/profile`, `/api/tasks`, and `/api/notes`.
+- **Documentation Updated:** `backend/README.md`, `PROJECT_CONTEXT.md`, `DEVELOPMENT_ROADMAP.md`, `IMPLEMENTATION_LOG.md`.
+- **Zero Frontend Changes:** Frontend `format:check`, `lint`, and `build` verified clean.
+
+### Files Created or Modified
+- Created `backend/src/main/java/com/stikin/backend/users/{ProfileService,ProfileController}.java`
+- Created `backend/src/main/java/com/stikin/backend/users/dto/{ProfileResponse,UpdateProfileRequest}.java`
+- Created `backend/src/main/java/com/stikin/backend/security/ActiveUserCheckFilter.java`
+- Modified `backend/src/main/java/com/stikin/backend/security/SecurityConfig.java`
+- Created `backend/src/test/java/com/stikin/backend/api/ProfileApiIntegrationTest.java`
+- Modified `backend/README.md`, `documentation/PROJECT_CONTEXT.md`, `documentation/DEVELOPMENT_ROADMAP.md`, `documentation/IMPLEMENTATION_LOG.md`
+
+### Sprint 4 Complete QA Verification Results
+- **Backend (`mvn -f backend/pom.xml clean test package`):** **BUILD SUCCESS** (`23.071s`, **`Tests run: 34, Failures: 0, Errors: 0, Skipped: 0`**):
+  - `ProfileApiIntegrationTest`: `4/4 PASS`
+  - `TaskAndNoteApiIntegrationTest`: `6/6 PASS`
+  - `AuthIntegrationTest`: `7/7 PASS`
+  - `SecurityConfigTest`: `4/4 PASS`
+  - `HealthControllerTest`: `3/3 PASS`
+  - `DomainValidationAndSerializationTest`: `3/3 PASS`
+  - `MongoConfigTest`: `3/3 PASS`
+  - `MongoRepositoryIntegrationTest`: `3/3 PASS`
+  - `StikInBackendApplicationTests`: `1/1 PASS`
+- **Live JAR Smoke QA (`local`, port `8089`):** `GET /api/health` → `200` (with `Access-Control-Allow-Origin: http://localhost:5173` & `Access-Control-Allow-Credentials: true`), `GET /api/auth/csrf` → `200` (`Set-Cookie: XSRF-TOKEN=...; Path=/; SameSite=lax` + `cookieName: "XSRF-TOKEN"`), unauthenticated `/api/auth/me`, `/api/profile`, `/api/tasks`, `/api/notes`, `/api/notes/groups`, `/api/notes/quick-pad` → all `401`, `POST /api/auth/login` without CSRF → `403`.
+- **Prod Fail-Fast QA (Days 17–18 verified):** Missing `MONGODB_URI` → exit `1` (`IllegalStateException`); missing `STIKIN_REMEMBER_ME_KEY` → exit `-1` (`IllegalStateException`).
+- **MongoDB Cleanup (`mongosh`):** `["admin","config","journaldb","local","school","stikin","stikin_test"]` — zero leftover `stikin_day*_test_*` DBs.
+- **Git Checkpoint Audit:** Branch `main`, latest commit `9415a23 SPRINT 3 DONE: Sticky Notes (Days 11-15)`, `git check-ignore -v` confirmed `.env`/`target/`/JAR ignored, `git diff --check` clean, secret scan `0` matches.
+
+### Known Limitations & Deferred Items
+- Email changes and email verification are deferred (`AccountStatus.PENDING_VERIFICATION` reserved).
+- Logout revokes all Remember-Me tokens for the user (per-device selective revocation deferred).
+- Single-instance Tomcat `HttpSession` storage (Redis deferred); brute-force login rate limiting deferred.
+- Full-text search, pagination, custom sorting, and Elasticsearch indexing deferred.
+- Frontend API integration, offline sync, conflict resolution, and Electron desktop belong to Sprint 5+.
+- `mvn` requires running outside the restricted Windows sandbox.
+
+### Git Status
+- **No Git commit or push occurred.** Working tree contains uncommitted Sprint 4 changes (`backend/` + 3 doc files) awaiting explicit user approval for the **Sprint 4 GitHub checkpoint**.
+
+### Current Project Status
+- **Sprint:** Sprint 4 (`Completed`, `5 / 5 days`)
+- **Day:** Day 20 (`Completed`)
+- **Overall progress:** `20 / 30` working days completed
+- **Next milestone:** User-approved **Sprint 4 GitHub checkpoint**, then Sprint 5 specification & **Day 21**.
+
+
+---
+
+## Development Session — 2026-12-28 (Sprint 4 Pre-GitHub-Push Comprehensive QA Audit)
+
+### Audit Result
+**`PASS WITH ISSUES` (minor non-blocking documentation/validation advisories only; zero functional or security defects) — `READY` for Sprint 4 GitHub checkpoint.**
+
+### Evidence Executed
+- **Backend Automated Suite (`mvn -f backend/pom.xml clean test package`):** **BUILD SUCCESS** (`23.042s`, **`Tests run: 34, Failures: 0, Errors: 0, Skipped: 0`**):
+  - `ProfileApiIntegrationTest` `4/4`, `TaskAndNoteApiIntegrationTest` `6/6`, `AuthIntegrationTest` `7/7`, `DomainValidationAndSerializationTest` `3/3`, `HealthControllerTest` `3/3`, `MongoConfigTest` `3/3`, `MongoRepositoryIntegrationTest` `3/3`, `SecurityConfigTest` `4/4`, `StikInBackendApplicationTests` `1/1`.
+- **Live Packaged JAR E2E + Full JVM Restart Persistence (`scratch/qa-sprint4-live.mjs`, port `18090`, ephemeral DB `stikin_qa_live_<uuid>`):** **`24/24 PASS`** — verified approved & unapproved CORS (`GET` + `OPTIONS` preflight), missing & wrong CSRF (`403`), `XSRF-TOKEN` cookie issuance, `HttpOnly` + `SameSite=Lax` on `STIKIN_SESSION` and `STIKIN_REMEMBER_ME` (`Max-Age=1209600`), BCrypt hash storage in MongoDB, duplicate email (`409`), uniform `401` on bad/unknown login, Profile immutability, Task CRUD/completion/validation (`400`), Note partial metadata preservation, Group rename & safe deletion reassignment (`reassignedCount=1`), QuickPad structured blocks & invalid block rejection (`400`), full cross-user isolation (`404` across Tasks/Notes/Groups, isolated QuickPad), **full JVM stop + restart** confirming persistence of Remember-Me auto-login + Tasks + Notes + QuickPad, and logout session/DB-token revocation.
+- **Production Fail-Fast Startup Checks:** Missing `MONGODB_URI` → exit `1` (`IllegalStateException`); missing `STIKIN_REMEMBER_ME_KEY` → exit `1` (`IllegalStateException`).
+- **MongoDB Cleanup (`mongosh`):** `["admin","config","journaldb","local","school","stikin","stikin_test"]` — zero leftover ephemeral test DBs.
+- **Frontend Regression:** `format:check` **PASS**, `lint` **PASS** (`0` errors, `0` warnings), `build` **PASS** (`2406` modules, `1.88s`), and all **7 unit suites (`145/145 PASS`)**: `qa-day14-unit` (`7/7`), `qa-day13-unit` (`6/6`), `qa-day12-unit` (`8/8`), `qa-noteblocks-unit` (`10/10`), `qa-recurrence` (`46/46`), `qa-search-unit` (`43/43`), `qa-calendar-unit` (`25/25`).
+- **Git & Secret Audit:** Branch `main`, Sprint 3 commit `9415a23` untouched, `git diff --check` clean, `backend/.env` and `backend/target/` gitignored, zero hardcoded secrets.
+
+### Minor Non-Blocking Advisories Noted (No Code Changes Applied)
+1. `documentation/PROJECT_CONTEXT.md` Section 5 folder tree still shows the Sprint 1 directory layout (doc drift only).
+2. `backend/src/main/java/com/stikin/backend/{tasks,notes,users,security}/package-info.java` still contain `"Reserved for..."` comments from Day 16 (comment drift only).
+3. `dueTime` on `CreateTaskRequest`/`TaskDocument` validates `@Size(max = 20)` rather than strict `HH:mm` regex (frontend enforces `HH:mm` locally; tighten during Sprint 5 integration if desired).
+4. Live interactive browser UI testing and frontend-to-backend integration were **not** executed in this QA pass (frontend is intentionally still using local mock adapters until a separately planned integration stage).
+
+### Git Status
+- **No files staged, committed, or pushed.** Working tree: `M documentation/{DEVELOPMENT_ROADMAP,IMPLEMENTATION_LOG,PROJECT_CONTEXT}.md`, `?? backend/`. Awaiting explicit user authorization for the **Sprint 4 GitHub checkpoint**.
+
+
+---
+
+## Development Session — 2026-12-28 (Sprint 4 Final QA Cleanup)
+
+### Changes Applied
+1. **Updated `documentation/PROJECT_CONTEXT.md` Section 5 folder tree:** Replaced outdated Sprint 1 directory tree with the verified current structure (completed `backend/` layout + current `frontend/public/` and `frontend/src/` structure + Git checkpoint state).
+2. **Updated `package-info.java` package descriptions** (replacing Day 16 `"Reserved for..."` comments):
+   - `backend/src/main/java/com/stikin/backend/tasks/package-info.java`
+   - `backend/src/main/java/com/stikin/backend/notes/package-info.java`
+   - `backend/src/main/java/com/stikin/backend/users/package-info.java`
+   - `backend/src/main/java/com/stikin/backend/security/package-info.java`
+3. **Strengthened `dueTime` validation to strict 24-hour `HH:mm` (`^([01]\\d|2[0-3]):([0-5]\\d)$`):**
+   - Updated `TaskDocument.java`, `CreateTaskRequest.java`, and `UpdateTaskRequest.java` (matching `NoteReminder.java` and frontend `taskService.ts`; `null`/omitted stays valid).
+   - Added unit test `taskDueTimeEnforcesStrict24HourFormatAcrossDocumentAndDtos` in `DomainValidationAndSerializationTest.java` and HTTP integration test `taskDueTimeValidates24HourFormatAcrossCreateAndUpdate` in `TaskAndNoteApiIntegrationTest.java`.
+
+### Verification Results
+- **Backend (`mvn -f backend/pom.xml clean test package`):** **BUILD SUCCESS** (`22.498s`, **`Tests run: 36, Failures: 0, Errors: 0, Skipped: 0`**):
+  - `ProfileApiIntegrationTest`: `4/4`, `TaskAndNoteApiIntegrationTest`: `7/7`, `AuthIntegrationTest`: `7/7`, `DomainValidationAndSerializationTest`: `4/4`, `HealthControllerTest`: `3/3`, `MongoConfigTest`: `3/3`, `MongoRepositoryIntegrationTest`: `3/3`, `SecurityConfigTest`: `4/4`, `StikInBackendApplicationTests`: `1/1`.
+- **Live Packaged JAR + Full JVM Restart QA (`scratch/qa-sprint4-live.mjs`):** **`24/24 PASS`** (ephemeral DB dropped automatically).
+- **Frontend Regression:** `format:check` **PASS**, `lint` **PASS** (`0` errors, `0` warnings), `build` **PASS** (`2406` modules, `1.37s`).
+- **Frontend Unit Suites (`145/145 PASS`):** `qa-day14-unit` (`7/7`), `qa-day13-unit` (`6/6`), `qa-day12-unit` (`8/8`), `qa-noteblocks-unit` (`10/10`), `qa-recurrence` (`46/46`), `qa-search-unit` (`43/43`), `qa-calendar-unit` (`25/25`).
+
+### Git Status
+- **No files staged, committed, or pushed. Sprint 5 not started.** All 3 Sprint 4 QA advisories are resolved — **`READY`** for the Sprint 4 GitHub checkpoint.

@@ -89,8 +89,20 @@ The main Sticky Notes experience (`/notes`) renders these two sections in this *
 - **Modular search service (implemented local adapter, backend-ready):** The frontend search UI communicates exclusively through the decoupled `services/taskSearchService.ts` contract (`SyncSearchAdapter` / `AsyncSearchAdapter`). Currently, search, multi-facet filtering, sorting, and grouping run locally against immutable snapshots from `taskService`; in the backend integration phase, the adapter will call Spring Boot REST search endpoints backed by **Elasticsearch** for tasks and sticky notes without rewriting UI components.
 
 ### Backend (`backend/`)
-- **Verified state:** Empty directory (reserved for future sprints; not initialized yet).
-- **Planned architecture:** Java Spring Boot with Spring Security, REST APIs, MongoDB, Redis, and **Elasticsearch** (for fast, advanced full-text search, indexing, filtering, and complex queries across tasks and sticky notes).
+- **Verified state (Sprint 4 COMPLETED — Days 16–20, 2026-12-27):** Spring Boot `3.5.16` (Java `21.0.13.1` LTS, Apache Maven `3.10.0`) REST API, MongoDB persistence (`9.0.2`), Spring Security authentication, ownership-scoped Task/Note/Group/QuickPad APIs, and Profile endpoints under `com.stikin.backend`.
+  - **Build & dependencies (`backend/pom.xml`):** Strictly minimal — `spring-boot-starter-web`, `spring-boot-starter-validation`, `spring-boot-starter-data-mongodb`, `spring-boot-starter-security`, `spring-boot-starter-test` (test), and `spring-security-test` (test). Redis and Elasticsearch are **not** added yet.
+  - **Package layout:** `config` (`AppProperties`, `SecurityProperties`, `WebConfig` lowercase enum query converters, `MongoConfig`), `common` (`ApiResponse`, `ApiError`, `ResourceNotFoundException`, `ConflictException`, `GlobalExceptionHandler` with `400`/`401`/`403`/`404`/`409`/`503`/`500`, `HealthController`), `auth` (`AuthController`, `AuthService`, DTOs), `security` (incl. `ActiveUserCheckFilter` enforcing immediate revocation of disabled/deleted accounts across all protected routes), `users` (`UserDocument`, `AccountStatus`, `UserRepository`, `ProfileController`, `ProfileService`, DTOs), `tasks` (`TaskController`, `TaskService`, DTOs matching `TaskRecord`), and `notes` (`NoteController`, `NoteService`, `NoteGroupController`, `NoteGroupService`, `QuickPadController`, `QuickPadService`, DTOs matching `StickyNoteRecord`/`NoteGroup`/`MyNotesDocument`).
+  - **Implemented REST APIs:**
+    - Health: `GET /api/health` (public)
+    - Auth: `GET /api/auth/csrf`, `POST /api/auth/{register,login,logout}`, `GET /api/auth/me`
+    - Profile: `GET /api/profile`, `PUT /api/profile` (display name only; email, ID, status, and passwordHash immutable)
+    - Tasks: `POST /api/tasks`, `GET /api/tasks` (filters: `completed`, `missed`, `dueDate`, `category`, `priority`, `recurrenceSeriesId`), `GET/PUT/DELETE /api/tasks/{id}`
+    - Notes: `POST /api/notes`, `GET /api/notes` (filters: `groupId`, `pinned`, `color`, pinned-first sort), `GET/PUT/DELETE /api/notes/{id}`
+    - Note Groups: `GET/POST /api/notes/groups`, `PUT/DELETE /api/notes/groups/{groupKey}` (default `General` protected; safe delete reassigns notes to `general` without data loss)
+    - QuickPad: `GET/PUT /api/notes/quick-pad` (independent structured `paragraph`/`numbered` blocks with ID uniqueness validation)
+  - **Authentication & session model:** BCrypt password hashing (`cost=12` default), normalized lowercase emails, server-side `HttpOnly` `STIKIN_SESSION` cookies, revocable MongoDB-backed `STIKIN_REMEMBER_ME` (`remember_me_tokens` TTL collection), SPA double-submit cookie CSRF (`XSRF-TOKEN` → `X-XSRF-TOKEN`), real-time active-account check (`ActiveUserCheckFilter`), and explicit-origin credentialed CORS (wildcards rejected).
+  - **Ownership policy:** Every profile, task, note, group, and QuickPad operation derives `userId` solely from `@AuthenticationPrincipal StikInUserPrincipal` (never trusting client-supplied `userId`). Missing or cross-user records return `404 Not Found`.
+- **Planned architecture:** Next milestones (Sprint 5+) cover frontend API integration, email verification, offline sync engine, Redis, **Elasticsearch**, and Electron desktop.
 
 ### Desktop (`desktop/`)
 - **Verified state:** Empty directory (reserved for future sprints; not initialized yet).
@@ -134,77 +146,92 @@ The main Sticky Notes experience (`/notes`) renders these two sections in this *
 ### Verified Current Structure
 ```text
 stikIn/
-├── .git/                        # Initialized on Sprint 1 — Day 1 (no commits yet)
+├── .git/                        # main branch (Sprints 1–3 committed; Sprint 4 awaiting checkpoint)
 ├── .gitignore
 ├── README.md
-├── backend/                     # Empty — planned Java Spring Boot API
+├── backend/                     # Spring Boot 3.5.16 / Java 21 / Maven REST API (Sprint 4 complete)
+│   ├── .env.example             # Safe environment variable template (no real secrets)
+│   ├── README.md                # Backend setup, auth/CSRF, endpoints, and test guide
+│   ├── pom.xml                  # Web, Validation, Data MongoDB, Security, Test starters
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/stikin/backend/
+│       │   │   ├── StikInBackendApplication.java
+│       │   │   ├── auth/        # AuthController, AuthService, EmailAlreadyExistsException, dto/
+│       │   │   ├── common/      # ApiResponse, ApiError, HealthController, GlobalExceptionHandler, exceptions
+│       │   │   ├── config/      # AppProperties, SecurityProperties, MongoConfig, WebConfig
+│       │   │   ├── notes/       # Note*, NoteGroup*, QuickPad* docs/repos/services/controllers, dto/
+│       │   │   ├── security/    # SecurityConfig, ActiveUserCheckFilter, Remember-Me, CSRF, error handlers
+│       │   │   ├── tasks/       # TaskDocument, TaskRepository, TaskService, TaskController, enums, dto/
+│       │   │   └── users/       # UserDocument, UserRepository, AccountStatus, ProfileService/Controller, dto/
+│       │   └── resources/
+│       │       ├── application.yml
+│       │       ├── application-local.yml
+│       │       └── application-prod.yml
+│       └── test/
+│           ├── java/com/stikin/backend/
+│           │   ├── StikInBackendApplicationTests.java
+│           │   ├── api/         # ProfileApiIntegrationTest, TaskAndNoteApiIntegrationTest
+│           │   ├── auth/        # AuthIntegrationTest
+│           │   ├── common/      # DomainValidationAndSerializationTest, HealthControllerTest
+│           │   ├── config/      # MongoConfigTest
+│           │   ├── persistence/ # MongoRepositoryIntegrationTest
+│           │   └── security/    # SecurityConfigTest
+│           └── resources/
+│               └── application-test.yml
 ├── desktop/                     # Empty — planned Electron + SQLite desktop app
 ├── documentation/
 │   ├── PROJECT_CONTEXT.md       # This file (master requirements & architecture)
 │   ├── DEVELOPMENT_ROADMAP.md   # 6-sprint, 30-working-day plan & status tracking
 │   └── IMPLEMENTATION_LOG.md    # Session history & AI handover log
-└── frontend/
+└── frontend/                    # React 19 + TypeScript + Vite 8 + Tailwind CSS v4 (Sprints 1–3 complete)
     ├── .gitignore
     ├── .prettierignore
     ├── .prettierrc
     ├── components.json          # shadcn/ui config (new-york, aliases -> @/)
     ├── eslint.config.js         # ESLint + eslint-config-prettier
-    ├── index.html               # Title: "StikIn — Your Productivity Space"
+    ├── index.html               # Title: "StikIn — Your Productivity Space" + pre-paint theme script
     ├── package.json
     ├── package-lock.json
     ├── public/
-    │   ├── favicon.svg
-    │   └── icons.svg
+    │   ├── apple-touch-icon.png
+    │   ├── favicon.ico
+    │   ├── favicon.svg          # Master vector StikIn logo
+    │   ├── icons.svg
+    │   ├── icons/               # icon-{16,32,48,64,128,192,256,512}x*.png
+    │   └── site.webmanifest
     ├── src/
     │   ├── assets/
     │   ├── components/
-    │   │   ├── common/
-    │   │   │   └── ThemeToggle.tsx  # Reusable Lucide theme toggle with Tooltip
-    │   │   ├── navigation/
-    │   │   │   ├── AppHeader.tsx    # Route-aware header (section title, Search/Bell placeholders, ThemeToggle)
-    │   │   │   ├── MobileNavigation.tsx # shadcn Sheet drawer for < lg viewports
-    │   │   │   ├── Sidebar.tsx      # Persistent desktop sidebar (lg+)
-    │   │   │   ├── SidebarContent.tsx # Shared logo, nav, settings & profile markup
-    │   │   │   ├── SidebarItem.tsx  # NavLink with route-derived active state
-    │   │   │   └── UserProfileCard.tsx # Static profile card linking to /profile
-    │   │   └── ui/                  # 10 standardized shadcn/ui components
-    │   ├── config/
-    │   │   └── navigation.ts        # Single source of truth for routes, nav labels & icons
+    │   │   ├── common/          # ThemeToggle, shared UI helpers
+    │   │   ├── navigation/      # AppHeader, MobileNavigation, Sidebar*, UserProfileCard
+    │   │   └── ui/              # shadcn/ui primitives + CustomSelect, DatePicker, TimePicker
+    │   ├── config/              # navigation.ts, routePages.tsx (lazy routes)
     │   ├── features/
-    │   │   └── dashboard/
-    │   │       ├── components/      # 8 modular dashboard overview components
-    │   │       ├── data/
-    │   │       │   └── dashboardMockData.ts # Single sample-data source & stat helpers
-    │   │       └── types/
-    │   │           └── dashboard.ts # Dashboard TypeScript interfaces
-    │   ├── hooks/                   # Created (empty)
-    │   ├── layouts/
-    │   │   └── AppLayout.tsx        # Shared shell (Sidebar, MobileNavigation, AppHeader, Outlet)
-    │   ├── pages/
-    │   │   ├── DashboardPage.tsx    # Preserved StikIn dashboard layout preview
-    │   │   ├── NotFoundPage.tsx     # 404 page inside AppLayout
-    │   │   └── RoutePlaceholder.tsx # Clean in-shell placeholder card for upcoming sections
-    │   ├── services/                # Created (empty)
-    │   ├── stores/
-    │   │   └── useAppStore.ts       # Minimal global theme & sidebar UI state
-    │   ├── styles/
-    │   │   ├── theme.css            # Light & dark semantic theme definitions
-    │   │   └── tokens.css           # Brand palette, typography, spacing, radii & semantic mappings
-    │   ├── types/                   # Created (empty)
-    │   ├── utils/
-    │   │   └── cn.ts                # clsx + tailwind-merge helper
-    │   ├── App.css                  # Legacy Vite stylesheet (currently unused)
-    │   ├── App.tsx                  # Minimal theme-sync wrapper rendering AppLayout
-    │   ├── index.css                # Tailwind CSS v4 + design system entry
-    │   ├── main.tsx                 # TooltipProvider + RouterProvider entry
-    │   └── router.tsx               # Nested React Router config under AppLayout
+    │   │   ├── calendar/        # components/, utils/ (Month/Week/Day views, local date helpers)
+    │   │   ├── dashboard/       # components/, data/, types/ (overview, stats, mock data)
+    │   │   ├── notes/           # components/, data/, types/, utils/ (canvas, groups, blocks, reminders)
+    │   │   └── tasks/           # components/, data/ (CRUD dialogs, toolbar, metadata)
+    │   ├── hooks/               # useDashboardData, useDebouncedValue, etc.
+    │   ├── layouts/             # AppLayout.tsx
+    │   ├── pages/               # DashboardPage, TasksPage, NotesPage, CalendarPage, ActivityPage, AnalyticsPage, RoutePlaceholder, NotFoundPage
+    │   ├── services/            # taskService, taskSelectors, taskSearchService, recurrenceEngine, noteService, noteSearchService, myNotesService, notificationAdapter, dashboardService
+    │   ├── stores/              # useAppStore.ts (theme, sidebarOpen)
+    │   ├── styles/              # theme.css, tokens.css
+    │   ├── types/
+    │   ├── utils/               # cn.ts
+    │   ├── App.css              # Legacy Vite stylesheet (unused)
+    │   ├── App.tsx
+    │   ├── index.css
+    │   ├── main.tsx
+    │   └── router.tsx
     ├── tsconfig.app.json        # Includes @/* path alias
     ├── tsconfig.json            # Includes @/* path alias
     ├── tsconfig.node.json
     └── vite.config.ts           # React + @tailwindcss/vite + @ alias
 ```
 
-> **Note:** Git repository is initialized in `stikIn/` with no commits made yet.
+> **Note:** Sprints 1–3 are committed on `main` (`9415a23`). Sprint 4 (`backend/` and doc updates) is complete and awaiting approval for its GitHub checkpoint.
 
 ---
 
@@ -340,3 +367,8 @@ At the end of every development session, report:
 | 2026-12-23 | Sprint 3 — Day 13 (Add Note Organization & Local Persistence): Upgraded `stikin-notes-v1` to `schemaVersion: 2` envelope (`{ schemaVersion, notes, groups }`) with automatic migration from legacy v1 bare arrays and non-destructive partial-corruption recovery; added lightweight groups (`General` default, non-deletable + custom groups with create/rename/delete reassigning notes safely to `General`, preserving layouts/metadata); built decoupled `noteSearchService.ts` (multi-token case-insensitive search across note title, content, and `Quick pad` numbered-list items + composable group/color/pin filters, non-mutating) and compact `NoteToolbar`, `NoteGroupBar`, `NoteGroupDialog`, and 1-click move-to-group menu on `NoteCard`. Fixed tablet reflow overlap in `resolveCanvasLayouts`. Zero new dependencies, backend, MongoDB, Elasticsearch, or Electron code. | Prepare durable, sync-ready local note organization & search inside the single `NoteStorageAdapter` boundary while keeping `My Notes` compact and clutter-free. |
 | 2026-12-24 | Sprint 3 — Day 14 (Add Note Reminders & Scheduling): Embedded optional `NoteReminder` metadata (`scheduledAt` UTC ISO, preserved `localDate`/`localTime` for DST safety, `scheduleId`, `notifiedAt`, `dismissedAt`) on `StickyNoteRecord` inside the existing `stikin-notes-v1` v2 envelope; built pure `noteReminders.ts`, decoupled `notificationAdapter.ts` (explicit user opt-in only, tag deduplication, Electron-ready boundary), global `NoteReminderHost` in `AppLayout` (missed-on-reopen detection, `visibilitychange`/`focus`/10s checks, idempotent notify-before-send, graceful in-app toast fallback), and compact `NoteReminderPopover` reusing `DatePicker`/`TimePicker` with quick presets & status pills. Zero new packages, backend APIs, or Electron code. | Deliver reliable browser-side note reminders without duplicating storage or falsely claiming closed-browser delivery. |
 | 2026-12-25 | Sprint 3 — Day 15 (Mobile Note UX & Complete Sprint 3 QA): Polished mobile/tablet touch targets (`size-8 sm:size-7`), fixed mobile footer `Delete`/resize-grip clearance (`pr-8 sm:pr-6`), wrapped group pills in `NoteGroupBar` (removing mobile horizontal scrollbar), prevented `My Notes` header wrap at `320px` (compact `🔔 1` badge `< 420px`), improved ARIA (`role="group"` + `aria-pressed` on `NoteGroupBar`, `aria-roledescription="resize handle"`, `role="status"` on due/overdue pills, keyboard `scroll-mt-20 scroll-mb-24`), added `max-h` scrolling to `NoteReminderPopover` & `NoteReminderHost`, guarded `15s` `nowMs` polling to run only with active reminders, and added safe route-level code splitting via `config/routePages.tsx` (initial bundle `697.60 kB` → `574.03 kB`). Full Sprint 3 QA verified (`145/145` unit, `38/38` live Chrome across Days 11–15, 7 viewports). | Complete Sprint 3 with a stable, accessible, responsive Sticky Notes experience ready for the end-of-Sprint-3 GitHub checkpoint review. |
+| 2026-12-27 | Sprint 4 — Day 16 (Initialize Spring Boot Backend): Initialized Maven Spring Boot `3.5.16` (Java `21` LTS) backend under `backend/` with `config`, `common`, and reserved `security`/`users`/`tasks`/`notes` packages, typed `@ConfigurationProperties` (`AppProperties`), env-driven CORS (`WebConfig`), standard `ApiResponse`/`ApiError`/`GlobalExceptionHandler`, `GET /api/health`, `application*.yml` profiles, `.env.example`, and JUnit/MockMvc tests. Chose Maven (`3.10.0` installed; Gradle absent). Zero MongoDB/Auth/CRUD code added prematurely; frontend unchanged. | Establish a clean, minimal, secret-free Spring Boot foundation aligned with the ClickUp Sprint 4 plan before implementing models, auth, and REST APIs on Days 17–20. |
+| 2026-12-27 | Sprint 4 — Day 17 (Configure MongoDB & Domain Models): Added `spring-boot-starter-data-mongodb`, `MongoConfig` (UTC `Instant` auditing provider, 5s connection/selection timeouts, `prod` fail-fast check for missing `MONGODB_URI`), `409 Conflict` / `503 Service Unavailable` handlers in `GlobalExceptionHandler`, and 5 MongoDB collections + repositories matching frontend TypeScript contracts (`users`, `tasks`, `notes`, `note_groups`, `note_pads`) with validation, unique/compound indexes, and explicit `userId` ownership. Verified against local MongoDB `9.0.2` (`12/12` tests passing incl. isolated `@DataMongoTest` integration suite). Zero auth/REST CRUD code added prematurely; frontend unchanged. | Establish durable, ownership-scoped MongoDB persistence aligned with existing frontend contracts before implementing Spring Security (Day 18) and REST APIs (Days 19–20). |
+| 2026-12-27 | Sprint 4 — Day 18 (Authentication & Spring Security): Added `spring-boot-starter-security` + `spring-security-test`, BCrypt password hashing (`cost=12` default), `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, and `GET /api/auth/csrf`, server-side `HttpOnly` `STIKIN_SESSION` cookies with session-fixation rotation, revocable MongoDB-backed `STIKIN_REMEMBER_ME` persistent tokens (`remember_me_tokens` collection w/ TTL index & rotation), SPA double-submit cookie CSRF (`XSRF-TOKEN` → `X-XSRF-TOKEN`), single-source explicit-origin credentialed CORS (wildcards rejected), consistent JSON `401`/`403` security handlers, and `prod` fail-fast checks (`STIKIN_REMEMBER_ME_KEY >= 32`, `STIKIN_COOKIE_SECURE=true`). Verified `24/24` tests passing (incl. live MongoDB `9.0.2`), live JAR smoke checks, and frontend regression (`format:check`/`lint`/`build`). | Establish secure, revocable cookie-based authentication and CSRF/CORS foundation before secured Task/Note REST APIs (Day 19) and Profile endpoints (Day 20). |
+| 2026-12-27 | Sprint 4 — Day 19 (Task & Note REST APIs): Implemented authenticated, ownership-scoped REST APIs using DTOs (no raw MongoDB documents exposed) mirroring frontend TypeScript contracts (`isCompleted`/`isMissed`/`isTodayFocus`, `groupKey` exposed as `id`, structured `QuickPad` blocks). Added `TaskController`/`TaskService`, `NoteController`/`NoteService`, `NoteGroupController`/`NoteGroupService` (protecting default `General` and safely reassigning notes to `general` on group delete), `QuickPadController`/`QuickPadService`, `ResourceNotFoundException`/`ConflictException`, and lowercase enum query converters in `WebConfig` + `400` type-mismatch handler. Verified `30/30` tests passing against live MongoDB `9.0.2` (isolated ephemeral DBs dropped automatically), live route auth smoke checks, and frontend `format:check`/`lint`/`build`. Zero frontend changes. | Complete core authenticated backend CRUD surface while preserving all existing frontend contracts and metadata invariants ahead of Day 20 Profile APIs & Sprint 4 QA. |
+| 2026-12-27 | Sprint 4 — Day 20 (Profile Endpoints & Sprint 4 QA): Implemented `GET/PUT /api/profile` (safe `ProfileResponse`, validated trimmed `displayName`, email/ID/status/passwordHash kept immutable until verified email-change workflow exists) and added `ActiveUserCheckFilter` enforcing immediate session/remember-me revocation (`401`) for disabled or deleted accounts across all protected endpoints. Completed full Sprint 4 QA (`mvn -f backend/pom.xml clean test package` → `34/34 PASS`, `0` skipped; live JAR checks; prod fail-fast checks; MongoDB cleanup; secret scan; frontend `format:check`/`lint`/`build` PASS). Sprint 4 ready for user-approved GitHub checkpoint. | Complete Sprint 4 Authentication & Backend foundation cleanly before Sprint 5 planning. |

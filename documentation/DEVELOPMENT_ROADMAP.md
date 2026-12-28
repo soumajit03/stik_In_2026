@@ -20,11 +20,11 @@
 | Sprint 1 | Days 1–5 | Foundation, architecture & core setup | `Completed` | 5 / 5 days |
 | Sprint 2 | Days 6–10 | Dashboard functionality, Task CRUD, Metadata, Search/Filter/Sort/Group & Calendar View | `Completed` | 5 / 5 days |
 | Sprint 3 | Days 11–15 | Sticky Notes (ClickUp Sprint 3 Schedule) | `Completed` | 5 / 5 days |
-| Sprint 4 | Days 16–20 | *Pending Specification* | `Not Started` | 0 / 5 days |
+| Sprint 4 | Days 16–20 | Authentication & Backend (ClickUp Sprint 4 Schedule) | `Completed` | 5 / 5 days |
 | Sprint 5 | Days 21–25 | *Pending Specification* | `Not Started` | 0 / 5 days |
 | Sprint 6 | Days 26–30 | *Pending Specification* | `Not Started` | 0 / 5 days |
 
-**Overall Progress:** 15 / 30 working days completed (**Sprint 1, Sprint 2 & Sprint 3 Completed**; Sprint 3 awaiting authorized GitHub checkpoint before Sprint 4).
+**Overall Progress:** 20 / 30 working days completed (**Sprints 1–3 Completed & Pushed**; **Sprint 4 Completed — Days 16–20 awaiting GitHub checkpoint approval**; next is `Sprint 5 — Day 21`).
 
 > **Sprint 1 QA Status (2026-12-22):** `PASS` — Verified via static checks (`lint`, `format:check`, `build`), `.gitignore` check, blended WCAG AA contrast audit, and live headless Chrome (`Chrome/159.0.8154.108` via CDP) across 6 viewports (`1440×900`, `1280×800`, `1024×768`, `768×1024`, `390×844`, `320×700`), all 10 routes, light/dark themes, migration, mobile drawer, quick actions, console errors (`0`), and 12 screenshots. Two real defects caught and fixed (`SidebarItem` `aria-current="page"` on `/` and blended-alpha WCAG AA contrast ratios). Ready for GitHub checkpoint review (no commit created yet).
 
@@ -75,16 +75,16 @@
 
 ---
 
-## Sprint 4 (Days 16–20) — *Pending Specification*
-**Sprint Status:** `Not Started`
+## Sprint 4 (Days 16–20) — Authentication & Backend (ClickUp Schedule)
+**Sprint Status:** `Completed`
 
 | Day | Objective | Expected Deliverables | Dependencies | Status |
 | --- | --- | --- | --- | --- |
-| Day 16 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
-| Day 17 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
-| Day 18 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
-| Day 19 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
-| Day 20 | *Pending Specification* | *Pending Specification* | *TBD* | `Not Started` |
+| Day 16 | Initialize Spring Boot Backend | Maven Spring Boot `3.5.16` (Java `21` LTS) foundation under `backend/`; package structure (`config`, `common`, reserved `security`/`users`/`tasks`/`notes`); env-driven `application*.yml` + `.env.example` + `.gitignore` verified; `AppProperties`, `WebConfig` (CORS), `ApiResponse`, `ApiError`, `GlobalExceptionHandler`, `GET /api/health`; JUnit/MockMvc tests (`3/3 PASS`), `mvn test package` (`BUILD SUCCESS`), live `java -jar` startup + health/404 smoke test, and frontend `format:check`/`lint`/`build` + unit suites (`145/145`) passed | Sprint 3 — Day 15 | `Completed` |
+| Day 17 | MongoDB Models & Repositories | Added `spring-boot-starter-data-mongodb`, `MongoConfig` (UTC auditing, 5s timeouts, `prod` fail-fast on missing `MONGODB_URI`), updated `application*.yml`/`.env.example`/`backend/README.md`, `409`/`503` Mongo error handlers; 5 domain collections & repositories mirroring frontend TS contracts (`users`, `tasks`, `notes`, `note_groups`, `note_pads`) with Bean Validation, unique/compound indexes, and `userId` ownership; verified `mvn test package` (`12/12 PASS`, `0` skipped incl. live MongoDB `9.0.2` `@DataMongoTest`), prod fail-fast (`exit 1`), local `GET /api/health` (`200`) & `/api/missing` (`404`), and frontend `format:check`/`lint`/`build` (`PASS`) | Sprint 4 — Day 16 | `Completed` |
+| Day 18 | Authentication & Spring Security | Added `spring-boot-starter-security` + `spring-security-test`, BCrypt (`12`), `/api/auth/{csrf,register,login,logout,me}`, `HttpOnly` `STIKIN_SESSION` w/ session-fixation rotation, revocable MongoDB `remember_me_tokens` TTL persistence (`STIKIN_REMEMBER_ME` w/ rotation & logout revocation), SPA double-submit CSRF (`XSRF-TOKEN` → `X-XSRF-TOKEN`), explicit-origin credentialed CORS (wildcards rejected), JSON `401`/`403` security handlers, `prod` fail-fast security checks; verified `mvn test package` (`24/24 PASS`, `0` skipped incl. live MongoDB `9.0.2`), live smoke checks, prod fail-fast (`exit -1`), and frontend `format:check`/`lint`/`build` (`PASS`) | Sprint 4 — Day 17 | `Completed` |
+| Day 19 | Task & Note REST APIs | Authenticated, ownership-scoped DTO-based REST APIs for `/api/tasks`, `/api/notes`, `/api/notes/groups` (default `General` protected; safe reassignment on delete), and `/api/notes/quick-pad` (structured `paragraph`/`numbered` blocks); lowercase enum query converters in `WebConfig` + `400` type-mismatch handling; verified `mvn test package` (`30/30 PASS`, `0` skipped incl. live MongoDB `9.0.2`), live route auth checks (`200`/`401`), and frontend `format:check`/`lint`/`build` (`PASS`) | Sprint 4 — Day 18 | `Completed` |
+| Day 20 | Profile Endpoints & Sprint 4 QA | `GET/PUT /api/profile` (safe `ProfileResponse`, trimmed `displayName`, email/ID/status/passwordHash immutable); `ActiveUserCheckFilter` enforcing immediate `401` + session/remember-me revocation for disabled/deleted accounts across all protected routes; post-QA cleanup resolved all 3 advisories (`PROJECT_CONTEXT.md` folder tree, 4 `package-info.java` descriptions, strict `HH:mm` `dueTime` validation on `TaskDocument`/`CreateTaskRequest`/`UpdateTaskRequest`); `mvn -f backend/pom.xml clean test package` (`36/36 PASS`, `0` skipped incl. live MongoDB `9.0.2`), live JAR + restart QA (`24/24 PASS`), prod fail-fast, secret scan, MongoDB cleanup, frontend `format:check`/`lint`/`build` (`PASS`), and 7 frontend unit suites (`145/145 PASS`) | Sprint 4 — Day 19 | `Completed` |
 
 ---
 
@@ -124,7 +124,5 @@
 
 ## Upcoming Development Objectives
 
-1. Review Sprint 3 deliverables and authorize the **end-of-Sprint-3 GitHub checkpoint** commit/push (no commit or push performed yet).
-2. Define Sprint 4 objectives before starting **Sprint 4 — Day 16**.
-2. Keep Sprint 3 changes uncommitted locally until **end of Sprint 3** (Days 11–15 + full Sprint 3 QA), when the Sprint 3 GitHub checkpoint will be created.
-3. Populate Sprint 4–6 daily objectives, deliverables, and dependencies as confirmed.
+1. Review and approve the **Sprint 4 GitHub checkpoint** (`Days 16–20`).
+2. Populate **Sprint 5–6** daily objectives, deliverables, and dependencies as confirmed.
